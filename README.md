@@ -419,13 +419,13 @@ The suite must be measured before it publishes a total savings number.
 
 Metrics: resolve rate, billed cost, total tokens per resolve, cache hit rate, retrieval/execution ratio, steps, retries, blocked actions, wall time. Report the pair (quality, cost), with bootstrap confidence intervals and at least 3 runs.
 
-The first small run is reported in [§11](#11-local-benchmark). It is not the full benchmark; it already shows that the suite loses on short tasks and that the read-window hook trades fewer prompt tokens for more tool calls.
+The first small run is reported in [§11](#11-local-benchmark). It is not the full benchmark; it already shows that the suite loses on short tasks in always-on mode and that the read-window hook trades fewer prompt tokens for more tool calls.
 
 ### TODO
 
 - [ ] **Next target: multi-turn cache + compaction A/B.** Run a 10–15 turn coding task, same model and fixture, baseline vs v2. Measure `cache_read`, `cache_write`, prompt growth per turn, compaction triggers, tool calls and resolve rate. Exit criterion: ≥15% lower total tokens or ≥10% lower billed cost with resolve rate flat.
+- [ ] **Review the install mode after the multi-turn test.** Compare always-on (`instructions`, +616 prompt tokens) with on-demand discovery (+86). The current always-on setup stays as is for now because it is working well; do not change it before the multi-turn data exists.
 - [ ] Repeat the benchmark on a provider that reports non-zero cost, so dollars can be compared.
-- [ ] Evaluate on-demand as the default: measured +86 prompt tokens vs +616 always-on. Keep always-on only for long sessions.
 - [ ] Improve the read hook: grep-first nudge and skip the agent's own logs/stream files.
 - [ ] Broaden the suite: 20–30 tasks, two models, ≥3 runs, confidence intervals.
 
