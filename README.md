@@ -43,7 +43,8 @@ Restart your agent session. The skill loads automatically. For a manual install,
 8. [Installation](#8-installation)
 9. [OpenCode integration](#9-opencode-integration)
 10. [Benchmark roadmap](#10-benchmark-roadmap)
-11. [References](#11-references)
+11. [Local benchmark](#11-local-benchmark)
+12. [References](#12-references)
 
 ---
 
@@ -54,6 +55,7 @@ Restart your agent session. The skill loads automatically. For a manual install,
 - **Claims corrected.** All six paper titles in v1 were wrong. Two numbers were wrong or misattributed. Three claims had no support in the cited text.
 - **Projections removed.** The old “−58.5% per session” is gone from the headline. It was an additive projection, not a measurement. The benchmark to replace it is in the [roadmap](#10-benchmark-roadmap).
 - **Behavior changed.** The OpenCode context hook no longer writes into the system prompt. A dynamic system message breaks the prefix cache.
+- **First local measurement.** A/B on 2026-12-05: −24.8% tokens on a large tool output, +10.4% on a short task. Details in [§11](#11-local-benchmark).
 
 ## 2. Where tokens actually go
 
@@ -248,7 +250,7 @@ flowchart LR
 | Pin commitments: +21 pp | Measured | arXiv:2610.20116 |
 | Literal code: −79.4% tokens | Measured (single-shot, oracle localization) | arXiv:2607.09691 |
 | Root-cause memory: 21/24 vs 6/24 | Measured (n=8, 852 commits) | arXiv:2610.36153 |
-| **End-to-end suite savings** | **Projected / not yet measured** | Benchmark in §10 |
+| **End-to-end suite savings** | **Partially measured** (3 tasks, n=4/8, one model) | [§11](#11-local-benchmark) |
 
 No paper measures total billed cost (fresh input + cache write + cache read + output + reasoning + compressor) for a full stack. That is the gap this repo must close before publishing a single savings percentage.
 
@@ -282,6 +284,7 @@ omni-token-optimizer/
 ├── AGENTS.md                   # short behavioral rules for agent configs
 ├── README.md                   # this file
 ├── references/papers.md        # 40-paper bibliography and evidence map
+├── benchmarks/                 # local A/B harness and raw results
 ├── subskills/
 │   ├── 01-cache-discipline.md
 │   ├── 02-observation-masking.md
@@ -404,7 +407,29 @@ The suite must be measured before it publishes a total savings number.
 
 Metrics: resolve rate, billed cost, total tokens per resolve, cache hit rate, retrieval/execution ratio, steps, retries, blocked actions, wall time. Report the pair (quality, cost), with bootstrap confidence intervals and at least 3 runs.
 
-## 11. References
+The first small run is reported in [§11](#11-local-benchmark). It is not the full benchmark; it already shows that the suite loses on short tasks and that prompt-only rules are not reliably followed.
+
+## 11. Local benchmark
+
+A small A/B test was run on **2026-12-05** with OpenCode 2.4.5 and `opencode-go/deepseek-v4.1-flash`. The full protocol and raw results are in [`benchmarks/2026-12-05/`](benchmarks/2026-12-05/README.md).
+
+| Task | Base (median tokens) | v2 (median tokens) | Delta | Correctness |
+|---|---:|---:|---:|---|
+| `seq 1 3000` + report last number | 15,202 | 11,426 | **−24.8%** | 4/4 vs 4/4 |
+| Short explanation, no tools | 5,505 | 6,078 | **+10.4%** | 4/4 vs 4/4 |
+| Bug fix in an 1,805-line file | 57,892 | 60,356 | **+4.3%** | 8/8 vs 8/8 |
+
+What this says:
+
+- **The trimmer works, but the skill overhead eats part of the gain.** On the truncation task the net was −24.8%, not the raw output reduction, because the skill adds ~625 prompt tokens.
+- **Short tasks lose.** The suite costs more than it saves when there is no large tool output or long history to amortize it. It should not be sold as a universal win.
+- **A prompt-only rule is not enforcement.** In the large-file task, v2 was bimodal: 3/8 runs used ~24.5k tokens, 5/8 used ~60k, the same as baseline. The 100-line rule was followed only when the model chose to follow it. A read hook is needed before claiming the paper's −79.4%.
+
+Caveats: n = 4 or 8 per arm, one model, synthetic tasks, default sampling, and provider cost was reported as `0`, so only tokens were compared.
+
+Reproduce with `python3 benchmarks/run_benchmark.py 4` (creates isolated HOMEs under `benchmarks/_local/`, gitignored).
+
+## 12. References
 
 Core references (full corpus in [references/papers.md](references/papers.md)):
 
