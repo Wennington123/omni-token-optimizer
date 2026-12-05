@@ -55,7 +55,7 @@ Restart your agent session. The skill loads automatically. For a manual install,
 - **Claims corrected.** All six paper titles in v1 were wrong. Two numbers were wrong or misattributed. Three claims had no support in the cited text.
 - **Projections removed.** The old “−58.5% per session” is gone from the headline. It was an additive projection, not a measurement. The benchmark to replace it is in the [roadmap](#10-benchmark-roadmap).
 - **Behavior changed.** The OpenCode context hook no longer writes into the system prompt. A dynamic system message breaks the prefix cache.
-- **First local measurement.** A/B on 2026-12-05: −24.8% tokens on a large tool output, +10.4% on a short task. Details in [§11](#11-local-benchmark).
+- **First local measurement.** A/B on 2026-12-05: −24.8% tokens on a large tool output, +10.4% on a short task, and −14.8% on a large-file fix after the read hook. Details in [§11](#11-local-benchmark).
 
 ## 2. Where tokens actually go
 
