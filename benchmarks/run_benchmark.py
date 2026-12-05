@@ -21,9 +21,15 @@ MODEL = os.environ.get("OTO_BENCH_MODEL", "opencode-go/deepseek-v4.1-flash")
 REAL_HOME = Path(os.path.expanduser("~"))
 
 
-def make_home(name, config):
+def make_home(name, config, discover_skill=False):
     home = WORK / name
     (home / ".config" / "opencode").mkdir(parents=True, exist_ok=True)
+    if discover_skill:
+        skills = home / ".config" / "opencode" / "skills"
+        skills.mkdir(parents=True, exist_ok=True)
+        link = skills / "omni-token-optimizer"
+        if not link.exists():
+            link.symlink_to(REPO)
     (home / ".local" / "share").mkdir(parents=True, exist_ok=True)
     (home / ".local" / "state").mkdir(parents=True, exist_ok=True)
     (home / ".cache").mkdir(parents=True, exist_ok=True)
@@ -112,10 +118,14 @@ def main():
     only = sys.argv[2].split(",") if len(sys.argv) > 2 else list(TASKS)
     if WORK.exists():
         shutil.rmtree(WORK)
-    homes = {
-        "base": make_home("home-base", {}),
-        "v2": make_home("home-v2", {"instructions": [str(SKILL)], "plugins": [str(PLUGIN)]}),
-    }
+    arm_names = os.environ.get("OTO_BENCH_ARMS", "base,v2").split(",")
+    homes = {}
+    if "base" in arm_names:
+        homes["base"] = make_home("home-base", {})
+    if "ondemand" in arm_names:
+        homes["ondemand"] = make_home("home-ondemand", {"plugins": [str(PLUGIN)]}, discover_skill=True)
+    if "v2" in arm_names:
+        homes["v2"] = make_home("home-v2", {"instructions": [str(SKILL)], "plugins": [str(PLUGIN)]})
     make_fixtures()
     results = []
     for task_name in only:

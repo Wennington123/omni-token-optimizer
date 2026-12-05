@@ -369,6 +369,15 @@ Recommended compaction settings:
 }
 ```
 
+#### Two install modes
+
+| Mode | Config | Measured prompt overhead | Behavior |
+|---|---|---:|---|
+| Always-on | `instructions: [".../SKILL.md"]` | **+616 tokens** per turn | Rules apply from turn 1 |
+| On-demand | skill auto-discovered, no `instructions` entry | **+86 tokens** of metadata | Loads only when the model invokes it |
+
+Both figures come from the same `t2` prompt, 4 runs per mode: base 5,466 prompt tokens, on-demand 5,552 (**+1.6%**), always-on 6,082 (**+11.3%**). The hook itself adds **0 prompt tokens** in both modes.
+
 ### What the plugin does (0 LLM tokens)
 
 | Hook | Subskill | Behavior |
@@ -416,7 +425,7 @@ The first small run is reported in [§11](#11-local-benchmark). It is not the fu
 
 - [ ] **Next target: multi-turn cache + compaction A/B.** Run a 10–15 turn coding task, same model and fixture, baseline vs v2. Measure `cache_read`, `cache_write`, prompt growth per turn, compaction triggers, tool calls and resolve rate. Exit criterion: ≥15% lower total tokens or ≥10% lower billed cost with resolve rate flat.
 - [ ] Repeat the benchmark on a provider that reports non-zero cost, so dollars can be compared.
-- [ ] Cut or lazily load the ~625-token always-on skill overhead.
+- [ ] Evaluate on-demand as the default: measured +86 prompt tokens vs +616 always-on. Keep always-on only for long sessions.
 - [ ] Improve the read hook: grep-first nudge and skip the agent's own logs/stream files.
 - [ ] Broaden the suite: 20–30 tasks, two models, ≥3 runs, confidence intervals.
 
@@ -433,7 +442,7 @@ A small A/B test was run on **2026-12-05** with OpenCode 2.4.5 and `opencode-go/
 What this says:
 
 - **The trimmer works, but the skill overhead eats part of the gain.** On the truncation task the net was −24.8%, not the raw output reduction, because the skill adds ~625 prompt tokens.
-- **Short tasks lose.** The suite costs more than it saves when there is no large tool output or long history to amortize it. It should not be sold as a universal win.
+- **Short tasks lose in always-on mode.** The +10.4% total is mostly the cost of forcing SKILL.md into every prompt (+616 tokens, +11.3%). With on-demand discovery the prompt overhead drops to +86 tokens (+1.6%), but the model may not apply the rules. The suite should not be sold as a universal win; choose the mode by workload.
 - **The read-window hook works, with a latency cost.** Before the hook, the large-file task was bimodal: 3/8 v2 runs used ~24.5k tokens, 5/8 used ~60k. After capping every `read` at 120 lines, the median fell to 51,373 (−14.8% vs base), but tool calls rose from 4 to 7 and wall time by 33%. The model still paginates, so this is not the paper's −79.4%.
 
 Caveats: n = 4 or 8 per arm, one model, synthetic tasks, default sampling, and provider cost was reported as `0`, so only tokens were compared.

@@ -29,6 +29,18 @@ Small A/B test of the v2 skill against a no-skill baseline. It measures **tokens
 | `t2_terse` | 5,505 | 6,078 | **+10.4%** | 4/4 vs 4/4 |
 | `t3_fix` | 60,332 | 51,373 | **−14.8%** | 8/8 vs 8/8 |
 
+### Install mode overhead
+
+Same `t2` prompt, 4 runs per mode, prompt tokens only:
+
+| Mode | Prompt tokens | vs base |
+|---|---:|---:|
+| base (no skill) | 5,466 | — |
+| on-demand (discovered, not forced) | 5,552 | **+1.6%** |
+| always-on (`instructions`) | 6,082 | **+11.3%** |
+
+The 625-token tax is an **always-on** artifact, not a hook cost. The hook adds 0 prompt tokens.
+
 ### What the numbers mean
 
 - **Truncation pays, but less than the raw output reduction suggests.** The runtime already capped `seq` at ~9,090 characters (2,003 lines). The trimmer reduced that to 324 characters, saving ~2.5k tokens, while the skill added ~625 prompt tokens. Net: −24.8%.
@@ -45,6 +57,7 @@ Small A/B test of the v2 skill against a no-skill baseline. It measures **tokens
 ## Raw data
 
 - `results-t1-t2-4runs.jsonl` — 16 runs (4 per arm per task).
+- `results-t2-modes-4runs.jsonl` — 12 runs comparing base, on-demand and always-on on the same prompt.
 - `results-t3-8runs-prehook.jsonl` — 16 runs before the read-window hook.
 - `results-t3-8runs-posthook.jsonl` — 16 runs after the read-window hook.
 - Each line has task, arm, rep, token fields, tool calls, wall time and correctness.
