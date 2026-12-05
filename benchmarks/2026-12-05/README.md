@@ -27,16 +27,13 @@ Small A/B test of the v2 skill against a no-skill baseline. It measures **tokens
 |---|---:|---:|---:|---|
 | `t1_truncate` | 15,202 | 11,426 | **−24.8%** | 4/4 vs 4/4 |
 | `t2_terse` | 5,505 | 6,078 | **+10.4%** | 4/4 vs 4/4 |
-| `t3_fix` | 57,892 | 60,356 | **+4.3%** | 8/8 vs 8/8 |
+| `t3_fix` | 60,332 | 51,373 | **−14.8%** | 8/8 vs 8/8 |
 
 ### What the numbers mean
 
 - **Truncation pays, but less than the raw output reduction suggests.** The runtime already capped `seq` at ~9,090 characters (2,003 lines). The trimmer reduced that to 324 characters, saving ~2.5k tokens, while the skill added ~625 prompt tokens. Net: −24.8%.
 - **Short tasks lose.** The v2 prompt is ~625 tokens larger. Output fell 12.6% (552→482 median), not enough to offset the prompt. The suite is not a universal win; it needs a long session or a large tool output to amortize.
-- **The 100-line rule was not reliably followed.** `t3_fix` v2 is bimodal:
-  - 3/8 runs: **24.4k–24.6k** tokens (−58% vs base), 3 tool calls.
-  - 5/8 runs: **60.3k–66.5k** tokens (same as base), 4–5 tool calls.
-  A prompt-only policy is not enforcement. A read hook or a hard file-window limit is needed before claiming the −79.4% from the paper.
+- **The read-window hook changed the large-file task.** Before the hook, v2 was bimodal: 3/8 runs used ~24.5k tokens, 5/8 used ~60k. After the hook, every read is capped at 120 lines, and the median fell to 51,373 (−14.8% vs base). The cost is interaction: 7 tool calls vs 4 and +33% wall time. The model still paginates and sometimes reads extra windows, so it does not reach the paper's −79.4%.
 
 ## Caveats
 
@@ -48,7 +45,8 @@ Small A/B test of the v2 skill against a no-skill baseline. It measures **tokens
 ## Raw data
 
 - `results-t1-t2-4runs.jsonl` — 16 runs (4 per arm per task).
-- `results-t3-8runs.jsonl` — 16 runs (8 per arm).
+- `results-t3-8runs-prehook.jsonl` — 16 runs before the read-window hook.
+- `results-t3-8runs-posthook.jsonl` — 16 runs after the read-window hook.
 - Each line has task, arm, rep, token fields, tool calls, wall time and correctness.
 
 ## Reproduce

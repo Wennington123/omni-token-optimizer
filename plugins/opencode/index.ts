@@ -8,6 +8,8 @@ interface Options {
   trimTools?: string | string[]
   trimMaxChars?: number
   trimMaxLines?: number
+  readWindow?: number
+  enforceReadWindow?: boolean
   debug?: boolean
 }
 
@@ -42,7 +44,27 @@ export default Plugin.define({
     }
     const debug = options.debug === true || process.env.OMNI_DEBUG === "1"
 
+    // Minimal code context (subskill 04): cap a plain `read` at 120 lines.
+    // Binary reads (images, PDFs) are left alone; the read tool paginates with `next`.
+    const readWindow = num(options.readWindow ?? process.env.OMNI_READ_WINDOW, 120)
+    const enforceReadWindow =
+      options.enforceReadWindow !== false && process.env.OMNI_READ_WINDOW !== "0"
+    const BINARY_READ = /\.(pdf|png|jpe?g|gif|webp|avif|bmp|ico|tiff?)$/i
+
     const lastWarn = new Map<string, { tokens: number; at: number }>()
+
+    await ctx.tool.hook("execute.before", (event) => {
+      if (!enforceReadWindow || event.tool !== "read") return
+      const input = event.input as
+        | { path?: unknown; offset?: unknown; limit?: unknown }
+        | undefined
+      if (!input || typeof input.path !== "string" || BINARY_READ.test(input.path)) return
+      const limit = typeof input.limit === "number" ? input.limit : undefined
+      if (limit !== undefined && limit <= readWindow) return
+      input.limit = readWindow
+      if (typeof input.offset !== "number" || input.offset < 1) input.offset = 1
+      if (debug) console.log(`[omni-token-optimizer] read window ${readWindow} on ${input.path}`)
+    })
 
     await ctx.tool.hook("execute.after", (event) => {
       if (event.status !== "completed") return
@@ -79,7 +101,8 @@ export default Plugin.define({
     if (debug) {
       console.log(
         `[omni-token-optimizer] loaded (threshold=${contextThreshold}, trimTools=${[...trimTools].join(",")}, ` +
-          `maxChars=${trimOptions.maxChars}, maxLines=${trimOptions.maxLines})`,
+          `maxChars=${trimOptions.maxChars}, maxLines=${trimOptions.maxLines}, ` +
+          `readWindow=${enforceReadWindow ? readWindow : "off"})`,
       )
     }
 

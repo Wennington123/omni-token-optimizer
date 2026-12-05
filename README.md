@@ -373,6 +373,7 @@ Recommended compaction settings:
 
 | Hook | Subskill | Behavior |
 |---|---|---|
+| `tool.execute.before` | 04 — Minimal code context | Caps a plain `read` at **120 lines**; the tool returns `next` for the following page. Images and PDFs are left alone. |
 | `tool.execute.after` | 02 — Observation masking | Trims long `shell` output above 160 lines and 6,000 characters: keeps the first 40 lines, error lines from the middle and the last 30, with a marker. Never touches attachments. |
 | `session.context` | 03 — Task-boundary compaction | Estimates history (~4 chars/token) and **logs** a notice above the threshold. It does not write into the system prompt, because that would break the prefix cache. |
 
@@ -386,7 +387,9 @@ Recommended compaction settings:
 | `trimTools` | `OMNI_TRIM_TOOLS` | `"shell"` | Tools whose output may be trimmed |
 | `trimMaxChars` | `OMNI_TRIM_MAX_CHARS` | `6000` | Character trigger |
 | `trimMaxLines` | `OMNI_TRIM_MAX_LINES` | `160` | Line trigger |
-| `debug` | `OMNI_DEBUG=1` | `false` | Log estimates and trims |
+| `readWindow` | `OMNI_READ_WINDOW` | `120` | Maximum lines per `read`; `0` disables the cap |
+| `enforceReadWindow` | — | `true` | Set `false` to let the agent choose its own read limit |
+| `debug` | `OMNI_DEBUG=1` | `false` | Log estimates, trims and read caps |
 
 ### Verification
 
@@ -407,7 +410,7 @@ The suite must be measured before it publishes a total savings number.
 
 Metrics: resolve rate, billed cost, total tokens per resolve, cache hit rate, retrieval/execution ratio, steps, retries, blocked actions, wall time. Report the pair (quality, cost), with bootstrap confidence intervals and at least 3 runs.
 
-The first small run is reported in [§11](#11-local-benchmark). It is not the full benchmark; it already shows that the suite loses on short tasks and that prompt-only rules are not reliably followed.
+The first small run is reported in [§11](#11-local-benchmark). It is not the full benchmark; it already shows that the suite loses on short tasks and that the read-window hook trades fewer prompt tokens for more tool calls.
 
 ## 11. Local benchmark
 
@@ -417,13 +420,13 @@ A small A/B test was run on **2026-12-05** with OpenCode 2.4.5 and `opencode-go/
 |---|---:|---:|---:|---|
 | `seq 1 3000` + report last number | 15,202 | 11,426 | **−24.8%** | 4/4 vs 4/4 |
 | Short explanation, no tools | 5,505 | 6,078 | **+10.4%** | 4/4 vs 4/4 |
-| Bug fix in an 1,805-line file | 57,892 | 60,356 | **+4.3%** | 8/8 vs 8/8 |
+| Bug fix in an 1,805-line file | 60,332 | 51,373 | **−14.8%** | 8/8 vs 8/8 |
 
 What this says:
 
 - **The trimmer works, but the skill overhead eats part of the gain.** On the truncation task the net was −24.8%, not the raw output reduction, because the skill adds ~625 prompt tokens.
 - **Short tasks lose.** The suite costs more than it saves when there is no large tool output or long history to amortize it. It should not be sold as a universal win.
-- **A prompt-only rule is not enforcement.** In the large-file task, v2 was bimodal: 3/8 runs used ~24.5k tokens, 5/8 used ~60k, the same as baseline. The 100-line rule was followed only when the model chose to follow it. A read hook is needed before claiming the paper's −79.4%.
+- **The read-window hook works, with a latency cost.** Before the hook, the large-file task was bimodal: 3/8 v2 runs used ~24.5k tokens, 5/8 used ~60k. After capping every `read` at 120 lines, the median fell to 51,373 (−14.8% vs base), but tool calls rose from 4 to 7 and wall time by 33%. The model still paginates, so this is not the paper's −79.4%.
 
 Caveats: n = 4 or 8 per arm, one model, synthetic tasks, default sampling, and provider cost was reported as `0`, so only tokens were compared.
 

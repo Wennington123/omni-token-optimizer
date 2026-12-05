@@ -2,6 +2,8 @@
 
 **Goal:** give the model the smallest set of literal code that still allows the edit. Do not summarize code.
 
+**Enforcement:** the OpenCode plugin caps a plain `read` at **120 lines** by default (`readWindow` option; set `OMNI_READ_WINDOW=0` to disable). The read tool returns `next` for the following page, so this is pagination, not silent truncation.
+
 ## Rules
 
 1. Locate the edit site with search, AST or a repository map. Do not start from the whole repository.
