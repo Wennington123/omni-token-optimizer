@@ -74,6 +74,7 @@ echo "==> Installing into $SKILL_DIR"
 mkdir -p "$SKILL_DIR"
 cp "$TMP/repo/SKILL.md" "$TMP/repo/AGENTS.md" "$SKILL_DIR/"
 cp -r "$TMP/repo/subskills" "$TMP/repo/hooks" "$SKILL_DIR/"
+if [[ -d "$TMP/repo/references" ]]; then cp -r "$TMP/repo/references" "$SKILL_DIR/"; fi
 chmod +x "$SKILL_DIR/hooks/"*.py
 
 if [[ -d "$CC_HOOKS" ]]; then
@@ -117,8 +118,8 @@ cat <<'WIRE'
     }]
   }
 
-    The monitor reads the session transcript (hooks JSON protocol) and injects
-    the subskill 04 compaction warning once the history crosses the limit.
+    The monitor reads the session transcript (hooks JSON protocol) and emits
+    the subskill 03 compaction notice once the history crosses the limit.
     observation_trimmer.py is meant for custom Python agents — Command Code
     hooks cannot replace the output the model sees (they only inject context).
     The skill itself is auto-discovered by the agent on the next session.

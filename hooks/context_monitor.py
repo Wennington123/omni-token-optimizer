@@ -2,7 +2,8 @@
 """
 Local hook (zero LLM tokens) - Context Monitor
 Estimates the session history size from the JSONL transcript and, above the
-limit, injects a warning that triggers Sub-Skill 04 (state-compactor).
+limit, emits a one-time notice that points to Sub-Skill 03 (task-boundary
+compaction) and to the host's native compaction.
 
 Command Code protocol: JSON payload on stdin, JSON response on stdout.
 Silent (exit 0, empty stdout) when below the limit.
@@ -45,9 +46,9 @@ def main():
             "hookEventName": "PreToolUse",
             "additionalContext": (
                 f"[TOKEN_WARNING] Session history estimated at ~{tokens} tokens (limit: {TOKEN_THRESHOLD}). "
-                "RECOMMENDED ACTION: summarize the state in a <HISTORY_SUMMARY> block "
-                "(REASONING, VARS, TODO, COMPLETED, GUARDRAILS) — subskills/04-state-compactor.md — "
-                "and replace older tool results with [output cleared] placeholders."
+                "RECOMMENDED ACTION: compact at the next task boundary (STAGE CLOSED / EVIDENCE IN USE) "
+                "— subskills/03-task-boundary-compaction.md — and keep user intent pinned verbatim. "
+                "Prefer the host's native compaction; never rewrite a cached prefix."
             ),
         },
     }, ensure_ascii=False))

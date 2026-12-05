@@ -1,0 +1,98 @@
+# References
+
+The suite is based on a review of **40 papers** (2023–2026). Every quantitative claim in the README and subskills traces to one of these papers. Numbers were checked against the converted full text, not only the abstract.
+
+The review corpus (PDFs, converted Markdown, extraction sheets and evidence matrix) is kept outside this repository. This file lists the public sources.
+
+## Core evidence map
+
+| Claim in this repo | Source |
+|---|---|
+| Breaking the prefix costs about 5x; 90% of cache bugs are silent | arXiv:2610.34817 |
+| Prompt caching saves 41–80% of input cost | arXiv:2601.06007 |
+| Observation masking saves 50.9–57.1% cost | arXiv:2508.21433 |
+| Last-5 observations: 18.0% vs 15.0% | arXiv:2405.15793 |
+| Compress new observation: −33.0% tokens, +2.0 pp | arXiv:2607.02911 |
+| Fixed-threshold compaction: −1.6 pp; progress trigger: +9.2 pp | arXiv:2610.02163 |
+| Pinning commitments: 74.1% vs 53.1% | arXiv:2610.20116 |
+| Hidden interaction cost: retrieval +41 calls | arXiv:2608.16370 |
+| Literal code: 19,300 vs 93,700 tokens per resolve | arXiv:2607.09691 |
+| Prose summary: 4/45 vs 27/45 | arXiv:2607.09691 |
+| Skill pruning: 8/11 pass up, 0/9 add up | arXiv:2604.09297 |
+| Context files: +20% cost, no accuracy gain | arXiv:2602.11988 |
+| Concise output: −48.7% output, −22.67% cost | arXiv:2401.05618 |
+| Code review is 59.4% of tokens; input 53.9% | arXiv:2601.14470 |
+| TOON/TRON: 18–27% best case, negative end-to-end | arXiv:2605.29676 |
+| Schema + tools in one step: tool calling 100% → 0% | arXiv:2606.25605 |
+| TRC policy: 0.57x tokens, 0.71x cost | arXiv:2609.32961 |
+| Budget controller: −5.46 EM if removed | arXiv:2310.05736 |
+| Memory: 21/24 vs 6/24 root causes | arXiv:2610.36153 |
+| RouteLLM: up to 3.66x, OOD collapse | arXiv:2406.18665 |
+| Lost in the middle: −22 pp within 20 docs | arXiv:2307.03172 |
+
+## Full corpus
+
+
+### Prompt compression
+
+- **LLMLingua: Compressing Prompts for Accelerated Inference of Large Language Models** — Huiqiang Jiang,  Qianhui Wu,  Chin-Yew Lin et al. (2023). [arXiv:2310.05736](https://arxiv.org/abs/2310.05736)
+- **LongLLMLingua: Accelerating and Enhancing LLMs in Long Context Scenarios via Prompt Compression** — Huiqiang Jiang,  Qianhui Wu,  Xufang Luo et al. (2023). [arXiv:2310.06839](https://arxiv.org/abs/2310.06839)
+- **LLMLingua-2: Data Distillation for Efficient and Faithful Task-Agnostic Prompt Compression** — Zhuoshi Pan,  Qianhui Wu,  Huiqiang Jiang et al. (2024). [arXiv:2403.12968](https://arxiv.org/abs/2403.12968)
+- **An Empirical Study on Prompt Compression for Large Language Models** — Zheng Zhang,  Jinyi Li,  Yihuai Lan et al. (2025). [arXiv:2505.00019](https://arxiv.org/abs/2505.00019)
+
+### Agent context and observation compression
+
+- **The Complexity Trap: Simple Observation Masking Is as Efficient as LLM Summarization for Agent Context Management** — Tobias Lindenbauer,  Igor Slinko,  Ludwig Felder et al. (2025). [arXiv:2508.21433](https://arxiv.org/abs/2508.21433)
+- **ACON: Optimizing Context Compression for Long-horizon LLM Agents** — Minki Kang,  Wei-Ning Chen,  Dongge Han et al. (2025). [arXiv:2510.00615](https://arxiv.org/abs/2510.00615)
+- **Context as a Tool: Context Management for Long-Horizon SWE-Agents** — Shukai Liu,  Jian Yang,  Bo Jiang et al. (2025). [arXiv:2512.22087](https://arxiv.org/abs/2512.22087)
+- **CoACT: Action-Preserving Observation Compression for Coding Agents** — Haorui Chen,  Yuancheng Zhu,  Yitong Zhang et al. (2026). [arXiv:2607.02911](https://arxiv.org/abs/2607.02911)
+- **Towards Reliable Context Compression for Long-Horizon Agents: An Empirical Study of Execution Instability** — Guanghui Min,  Liang Wu,  Mayank Darbari et al. (2026). [arXiv:2608.06503](https://arxiv.org/abs/2608.06503)
+- **What Does Context Compression Cost an Agent? Interaction Costs Unrevealed by Task-Completion Metrics** — Shuyu Liu (2026). [arXiv:2608.16370](https://arxiv.org/abs/2608.16370)
+- **An Empirical Cost Attribution of Context-Compression Gateways in Multi-Turn Coding Agents** — Luzhuo Chen,  Jiayu Shi (2026). [arXiv:2609.22114](https://arxiv.org/abs/2609.22114)
+- **Beyond Token Savings: A Systematic Study of Context Compression in LLM Agents** — Ritul Satish,  Prasoon Sinha,  Akiho Kawada et al. (2026). [arXiv:2609.32961](https://arxiv.org/abs/2609.32961)
+- **AutoCompact: Learning When to Compact Context in Long-Horizon Coding Agents** — Xuan Zhang,  Longtao Zheng,  Cunxiao Du et al. (2026). [arXiv:2610.02163](https://arxiv.org/abs/2610.02163)
+- **Maximising Transparency in Context Compaction Improves Retention of Facts and Commitments for Lightweight Coding Agents** — Felix Woolford (2026). [arXiv:2610.20116](https://arxiv.org/abs/2610.20116)
+
+### Agent memory
+
+- **MemGPT: Towards LLMs as Operating Systems** — Charles Packer,  Sarah Wooders,  Kevin Lin et al. (2023). [arXiv:2310.08560](https://arxiv.org/abs/2310.08560)
+- **A-MEM: Agentic Memory for LLM Agents** — Wujiang Xu,  Zujie Liang,  Kai Mei et al. (2025). [arXiv:2502.12110](https://arxiv.org/abs/2502.12110)
+- **Mem0: Building Production-Ready AI Agents with Scalable Long-Term Memory** — Prateek Chhikara,  Dev Khant,  Saket Aryan et al. (2025). [arXiv:2504.19413](https://arxiv.org/abs/2504.19413)
+- **Stratum: Repository Memory for Coding Agents Beyond the Context Window** — Yuvraj Sehgal,  Mahsa Panahandeh,  Naser Ezzati-Jivan (2026). [arXiv:2610.36153](https://arxiv.org/abs/2610.36153)
+
+### Prompt and KV cache
+
+- **Lost in the Middle: How Language Models Use Long Contexts** — Nelson F. Liu,  Kevin Lin,  John Hewitt et al. (2023). [arXiv:2307.03172](https://arxiv.org/abs/2307.03172)
+- **Don't Break the Cache: An Evaluation of Prompt Caching for Long-Horizon Agentic Tasks** — Elias Lumer,  Faheem Nizar,  Akshaya Jangiti et al. (2026). [arXiv:2601.06007](https://arxiv.org/abs/2601.06007)
+- **Silent and Costly: Characterizing and Detecting Prompt-Caching Mis-Integration in LLM Agents** — Ying Zhang,  Ruoqi Guo,  Yi Liu et al. (2026). [arXiv:2610.34817](https://arxiv.org/abs/2610.34817)
+
+### Output formats and structured output
+
+- **Token-Oriented Object Notation vs JSON: A Benchmark of Plain and Constrained Decoding Generation** — Ivan Matveev (2026). [arXiv:2603.03306](https://arxiv.org/abs/2603.03306)
+- **ONTO: A Token-Efficient Columnar Notation for LLM Input Optimization** — Harshavardhanan Deekeswar (2026). [arXiv:2604.17512](https://arxiv.org/abs/2604.17512)
+- **Notation Matters: A Benchmark Study of Token-Optimized Formats in Agentic AI Systems** — Lorenz Kutschka,  Bernhard Geiger (2026). [arXiv:2605.29676](https://arxiv.org/abs/2605.29676)
+- **Constraint Tax in Open-Weight LLMs: An Empirical Study of Tool Calling Suppression Under Structured Output Constraints** — Fangzheng Li,  Aimin Zhang,  Chen Lv (2026). [arXiv:2606.25605](https://arxiv.org/abs/2606.25605)
+
+### System economics and routing
+
+- **FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance** — Lingjiao Chen,  Matei Zaharia,  James Zou (2023). [arXiv:2305.05176](https://arxiv.org/abs/2305.05176)
+- **RouteLLM: Learning to Route LLMs with Preference Data** — Isaac Ong,  Amjad Almahairi,  Vincent Wu et al. (2024). [arXiv:2406.18665](https://arxiv.org/abs/2406.18665)
+- **Tokenomics: Quantifying Where Tokens Are Used in Agentic Software Engineering** — Mohamad Salim,  Jasmine Latendresse,  SayedHassan Khatoonabadi et al. (2026). [arXiv:2601.14470](https://arxiv.org/abs/2601.14470)
+- **ToolCaching: Towards Efficient Caching for LLM Tool-calling** — Yi Zhai,  Dian Shen,  Junzhou Luo et al. (2026). [arXiv:2601.15335](https://arxiv.org/abs/2601.15335)
+
+### Reasoning budget
+
+- **The Benefits of a Concise Chain of Thought on Problem-Solving in Large Language Models** — Matthew Renze,  Erhan Guven (2024). [arXiv:2401.05618](https://arxiv.org/abs/2401.05618)
+- **Stop Overthinking: A Survey on Efficient Reasoning for Large Language Models** — Yang Sui,  Yu-Neng Chuang,  Guanchu Wang et al. (2025). [arXiv:2503.16419](https://arxiv.org/abs/2503.16419)
+
+### Coding agents and skills
+
+- **SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering** — John Yang,  Carlos E. Jimenez,  Alexander Wettig et al. (2024). [arXiv:2405.15793](https://arxiv.org/abs/2405.15793)
+- **Optimizing Token Consumption in LLMs: A Nano Surge Approach for Code Reasoning Efficiency** — Junwei Hu,  Weicheng Zheng,  Yihan Liu et al. (2025). [arXiv:2504.15989](https://arxiv.org/abs/2504.15989)
+- **Evaluating AGENTS.md: Are Repository-Level Context Files Helpful for Coding Agents?** — Thibaud Gloaguen,  Niels Mündler-Sasahara,  Mark Niklas Müller et al. (2026). [arXiv:2602.11988](https://arxiv.org/abs/2602.11988)
+- **Building Effective AI Coding Agents for the Terminal: Scaffolding, Harness, Context Engineering, and Lessons Learned** — Nghi D. Q. Bui (2026). [arXiv:2603.05344](https://arxiv.org/abs/2603.05344)
+- **SkillMOO: Multi-Objective Optimization of Agent Skills for Software Engineering** — Jingzhi Gong,  Ruizhen Gu,  Zhiwei Fei et al. (2026). [arXiv:2604.09297](https://arxiv.org/abs/2604.09297)
+- **AgentSlimming: Towards Efficient and Cost-Aware Multi-Agent Systems** — Yulang Chen,  Haoxuan Peng,  Jinyan Liu et al. (2026). [arXiv:2605.08813](https://arxiv.org/abs/2605.08813)
+- **What Context Does a Coding Agent Actually Need to Act?** — Brian Sam-Bodden (2026). [arXiv:2607.09691](https://arxiv.org/abs/2607.09691)
+- **Authoring Agent Skills: A Software-Engineering Approach** — Giuseppe Destefanis (2026). [arXiv:2607.25032](https://arxiv.org/abs/2607.25032)
+- **Do Context Files Help Coding Agents? A Two-Agent Ablation Study on Real Repositories** — Prakhar Khatri (2026). [arXiv:2607.27250](https://arxiv.org/abs/2607.27250)

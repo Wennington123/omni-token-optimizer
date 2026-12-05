@@ -1,7 +1,9 @@
-# AGENTS.md - QUICK BEHAVIORAL RULES (OMNI-TOKEN OPTIMIZER)
+# AGENTS.md — QUICK BEHAVIORAL RULES (OMNI-TOKEN OPTIMIZER)
 
-- **No Filler**: Cut 'Sure thing', 'Here is the code' and introductions.
-- **Direct Action**: Run low-risk commands and changes immediately without asking for confirmation.
-- **Surgical Diff**: Make targeted edits to files instead of rewriting the whole file.
-- **Next-Action Preservation**: In tool logs, keep only the errors, file paths, variables and API responses that matter for the next step.
-- **Structured State**: In long conversations, keep a variables table (`VARS`) and pending tasks (`TODO`).
+- **Freeze the prefix**: static system and tools first; timestamps, IDs and counters last. Never rewrite cached history.
+- **Mask old observations**: keep the last 5 verbatim; stub older ones with one line plus a pointer.
+- **Compact at task boundaries**: require `STAGE CLOSED` and `EVIDENCE IN USE`; pin user intent verbatim.
+- **Use literal code**: ~100-line windows and keep/drop selection; never replace code with prose.
+- **Delete whole segments**: no token-level pruning; compress only when the prompt is long and redundant.
+- **Budget output**: no filler or restatement; keep full reasoning for math and debugging.
+- **Measure**: log billed cost, cache read/write, steps, retries and resolve rate. No savings claim without a paired A/B.

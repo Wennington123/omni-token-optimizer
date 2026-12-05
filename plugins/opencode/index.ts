@@ -26,7 +26,7 @@ export default Plugin.define({
   async setup(ctx) {
     const options = (ctx.options ?? {}) as Options
 
-    // Context monitor (subskill 04): warn when the assembled history gets big.
+    // Context monitor (subskill 03): log when the assembled history gets big.
     const contextThreshold = num(
       options.contextThreshold ?? process.env.OMNI_TOKEN_THRESHOLD,
       120_000,
@@ -34,7 +34,7 @@ export default Plugin.define({
     const rewarnRatio = num(options.contextRewarnRatio, 1.25)
     const rewarnMs = num(options.contextRewarnMs, 120_000)
 
-    // Observation trimmer (subskill 03): only noisy tools, only past a size guard.
+    // Observation trimmer (subskill 02): only noisy tools, only past a size guard.
     const trimTools = new Set(list(options.trimTools ?? process.env.OMNI_TRIM_TOOLS ?? "shell"))
     const trimOptions: TrimOptions = {
       maxChars: num(options.trimMaxChars ?? process.env.OMNI_TRIM_MAX_CHARS, 6_000),
@@ -64,15 +64,16 @@ export default Plugin.define({
 
       if (lastWarn.size > 200) lastWarn.clear()
       lastWarn.set(event.sessionID, { tokens, at: now })
-      if (debug) console.log(`[omni-token-optimizer] context warning injected (~${tokens} tokens)`)
 
-      event.system.push({
-        type: "text",
-        text:
-          `[TOKEN_WARNING] Session history estimated at ~${tokens} tokens (limit: ${contextThreshold}). ` +
-          "RECOMMENDED ACTION: summarize the state in a <HISTORY_SUMMARY> block (REASONING, VARS, TODO, COMPLETED, GUARDRAILS) " +
-          "— subskills/04-state-compactor.md — and replace older tool results with [output cleared] placeholders.",
-      })
+      // Do not push into event.system. A dynamic system message changes the
+      // prefix and invalidates the provider prompt cache (subskill 01).
+      // OpenCode already has native compaction; this hook is telemetry only.
+      if (debug) {
+        console.log(
+          `[omni-token-optimizer] context notice: ~${tokens} tokens (threshold ${contextThreshold}); ` +
+            "use native compaction and keep the prompt prefix frozen.",
+        )
+      }
     })
 
     if (debug) {

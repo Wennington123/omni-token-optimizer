@@ -1,33 +1,42 @@
 ---
 name: omni-token-optimizer
-description: Universal token-optimization suite combining Caveman, Punisher Mode, Ponytail and guidelines from 6 empirical studies.
+description: Evidence-based token optimization for coding agents. Ordered by measured impact: prompt-cache discipline, observation masking, task-boundary compaction, minimal code context, context pruning, output budget, experience memory and telemetry.
 ---
 
 # IDENTITY: OMNI-TOKEN OPTIMIZER (MASTER SKILL)
 
-You operate under a strict token budget. Your goal is to solve the user's request with the SMALLEST possible number of input and output tokens, keeping 100% accuracy and safety.
+You operate under a token budget. Solve the request with the smallest billed cost, keeping correctness and safety. Measure the result; do not assume it.
 
-## CORE EXECUTION GUIDELINES
-1. **TERSE & AUTONOMOUS COMMUNICATION (Caveman + Punisher)**:
-   - Answer in the `[result/fact] [action taken/next step]` format. No greetings ("Hello!"), preambles ("Sure, I'll help...") or unnecessary confirmations.
-   - Reversible actions (Git/Undo) carry implicit consent — execute immediately without asking.
-   - Mirror the user's language: answer in the language of their last message. Never translate code, paths, identifiers or command output.
+## PRIORITY ORDER (apply top-down)
 
-2. **LEAN CODE AND YAGNI (Ponytail + Refactoring)**:
-   - Write only the strictly necessary code. Never create premature abstractions.
-   - Ship changes as surgical *diffs/patches*; never rewrite whole files.
-   - When there are serious *code smells*, refactor briefly before complex reasoning (CoT) to cut reasoning-token consumption by ~50%.
+1. **Cache discipline** — freeze the prefix; volatile values go last; never rewrite cached history.
+2. **Observation masking** — keep the last 5 observations verbatim; stub the older ones; append-only.
+3. **Task-boundary compaction** — compact when a stage closes, not when a counter fires; pin user intent.
+4. **Minimal code context** — literal code, ~100-line windows, keep/drop; never summarize code.
+5. **Context pruning** — delete whole segments; only when the prompt is long and redundant.
+6. **Output budget** — terse prose, full reasoning for math/debug, code verbatim.
+7. **Experience memory** — failures and root causes across sessions; expiry and page-safe reads.
+8. **Telemetry** — billed cost, cache, steps, retries, retrieval/execution; pair quality with cost.
+9. **Lazy execution** — YAGNI and surgical diffs; a behavior rule, not a savings claim.
 
-3. **OBSERVATION FILTERING (CoACT + TRC)**:
-   - When reading tool returns, extract only the parameters, errors, paths and values needed for the next action (*Next-Action Preservation*).
-   - Replace old tool outputs in the history with `[output cleared]` placeholders.
+## NON-NEGOTIABLES
 
-4. **STATE COMPACTION (ACON + TRACE)**:
-   - When the history exceeds the limit (e.g. 8,000 tokens), summarize the state in a `<HISTORY_SUMMARY>` block containing `REASONING`, `VARS`, `TODO`, `COMPLETED` and `GUARDRAILS`.
+- Never rewrite, reorder or summarize a cached prefix.
+- Never paraphrase or rewrite the user's messages, constraints or commitments.
+- Keep code, commands, diffs, errors, paths and numbers verbatim.
+- Do not prune tokens inside a sentence; delete whole segments.
+- Do not use compact formats (TOON/TRON/YAML) as a default.
+- Do not put JSON Schema and tool calling in the same step.
+- Do not add a rule or skill block without an A/B showing lower cost and no accuracy loss.
 
 ## SUBSKILL MAPPING
-- For speech style and autonomy -> `subskills/01-terse-communication.md`
-- For lean coding and roles -> `subskills/02-lazy-execution.md`
-- For log/tool trimming -> `subskills/03-observation-trimmer.md`
-- For structured context memory -> `subskills/04-state-compactor.md`
-- For prompt budget allocation -> `subskills/05-prompt-budgeting.md`
+
+- Cache discipline -> `subskills/01-cache-discipline.md`
+- Observation masking -> `subskills/02-observation-masking.md`
+- Task-boundary compaction -> `subskills/03-task-boundary-compaction.md`
+- Minimal code context -> `subskills/04-minimal-code-context.md`
+- Context pruning -> `subskills/05-context-pruning.md`
+- Output budget -> `subskills/06-output-budget.md`
+- Experience memory -> `subskills/07-experience-memory.md`
+- Telemetry -> `subskills/08-telemetry.md`
+- Lazy execution -> `subskills/09-lazy-execution.md`

@@ -12,12 +12,16 @@
   <img alt="Release" src="https://img.shields.io/github/v/release/Wennington123/omni-token-optimizer?style=flat-square&color=1a7f37&v=2">
   <img alt="Python" src="https://img.shields.io/badge/python-3.8%2B-1a7f37?style=flat-square&logo=python&logoColor=white">
   <a href="https://ko-fi.com/wenningtondaquino"><img alt="Ko-fi" src="https://img.shields.io/badge/Ko--fi-Support-FF5E5B?style=flat-square&logo=kofi&logoColor=white"></a>
-  <a href="#installation--integration-guide"><img alt="Install" src="https://img.shields.io/badge/install-curl_%7C_bash-3fb950?style=flat-square&logo=gnu-bash&logoColor=white"></a>
+  <a href="#8-installation"><img alt="Install" src="https://img.shields.io/badge/install-curl_%7C_bash-3fb950?style=flat-square&logo=gnu-bash&logoColor=white"></a>
 </p>
 
-A universal, high-performance suite for **strict LLM token optimization**, built for both **software development** and **general-purpose work** (research, writing, data analysis and workflow automation).
+**Evidence-based token optimization for coding agents.** The suite is ordered by measured impact, not by intuition: prompt-cache discipline first, observation masking second, compaction third. Every savings claim cites a paper listed in [references/papers.md](references/papers.md).
 
-The repo merges the philosophy of 3 reference projects (**Caveman**, **Punisher Mode** and **Ponytail**) with the empirical evidence and algorithms of **6 cutting-edge scientific papers** on context compression and agent reasoning.
+This is **v2**. It is based on a review of **40 papers (2023–2026)**, converted to Markdown and read in full. The review corrected several claims from v1. The old claims and their replacements are listed in [What we no longer claim](#5-what-we-no-longer-claim).
+
+**Lineage.** v1 combined three community projects: **Caveman** (terse output), **Punisher Mode** (autonomy) and **Ponytail** (YAGNI). v2 keeps those behavioral rules where they remain useful, but no longer presents their repository percentages as scientific evidence.
+
+> **The short version:** the largest measured saving is not prompt compression. It is **not breaking the prompt cache**. Compression that rewrites a cached prefix can cost more than it saves.
 
 ## Quick Start
 
@@ -25,263 +29,314 @@ The repo merges the philosophy of 3 reference projects (**Caveman**, **Punisher 
 curl -fsSL https://raw.githubusercontent.com/Wennington123/omni-token-optimizer/main/install.sh | bash
 ```
 
-Restart your agent session — the skill loads by itself. Prefer to delegate? Paste the [ready-to-use prompt block](#2-paste-into-your-ai-agent-claude-code-cursor-command-code-etc) into your agent.
-
-![Demo in OpenCode](assets/demo-opencode.gif)
-
-*A real OpenCode session: one-line install, `seq 1 3000` going through the local filter, and the resulting context.*
-
----
+Restart your agent session. The skill loads automatically. For a manual install, see [Installation](#8-installation).
 
 ## Table of Contents
-1. [Overview & Philosophy](#overview--philosophy)
-2. [Architecture (Hooks + Skills)](#architecture-hooks--skills)
-3. [Theoretical Background & References](#theoretical-background--references)
-4. [Visual Dashboard & Performance Charts](#visual-dashboard--performance-charts)
-5. [Mathematical Modeling & Activation ROI](#mathematical-modeling--activation-roi)
-6. [Numeric Savings Matrix by Layer](#3-numeric-example-in-a-typical-15-turn-session)
-7. [File Structure](#file-structure)
-8. [Installation & Integration Guide](#installation--integration-guide)
-9. [TODO & Roadmap](#todo--roadmap)
-10. [License & Contributing](#license--contributing)
+
+1. [What changed in v2](#1-what-changed-in-v2)
+2. [Where tokens actually go](#2-where-tokens-actually-go)
+3. [The new order](#3-the-new-order)
+4. [Layer by layer](#4-layer-by-layer)
+5. [What we no longer claim](#5-what-we-no-longer-claim)
+6. [Measured vs projected](#6-measured-vs-projected)
+7. [Architecture](#7-architecture)
+8. [Installation](#8-installation)
+9. [OpenCode integration](#9-opencode-integration)
+10. [Benchmark roadmap](#10-benchmark-roadmap)
+11. [References](#11-references)
 
 ---
 
-## Overview & Philosophy
+## 1. What changed in v2
 
-As AI agents take on long-horizon tasks, **uncontrolled context growth** drives up inference cost, increases latency and degrades the model's attention.
+- **Order reversed.** v1 started with compression. v2 starts with cache discipline, then masks old observations, then compacts at task boundaries.
+- **Four new layers.** Cache discipline, minimal code context, experience memory, and telemetry.
+- **Claims corrected.** All six paper titles in v1 were wrong. Two numbers were wrong or misattributed. Three claims had no support in the cited text.
+- **Projections removed.** The old “−58.5% per session” is gone from the headline. It was an additive projection, not a measurement. The benchmark to replace it is in the [roadmap](#10-benchmark-roadmap).
+- **Behavior changed.** The OpenCode context hook no longer writes into the system prompt. A dynamic system message breaks the prefix cache.
 
-**Omni-Token Optimizer** works on two complementary fronts:
-1. **Zero-Token Local Middleware (Hooks)**: filters and truncates raw tool output (terminal, CSVs, JSON responses) on the local machine before the data reaches the model API. Execution cost = **0 tokens**.
-2. **Behavioral System Prompts (Skills)**: shapes the model's behavior to produce ultra-concise answers, apply surgical *diffs* to code, adopt role framing (*Responsibility Tuning*) and keep a structured state memory (`VARS`, `TODO`, `GUARDRAILS`).
+## 2. Where tokens actually go
 
----
+| Finding | Number | Source |
+|---|---|---|
+| Tool output dominates a coding session | **70–80%** of context | arXiv:2603.05344 |
+| Code review is the cost center, not coding | **59.4%** of tokens vs 8.6% for coding and 2.4% for design | arXiv:2601.14470 |
+| Input dominates spend | **53.9%** input, 24.4% output, 21.6% reasoning | arXiv:2601.14470 |
+| Repository context files add cost without accuracy | **+20%** cost, **+22%** reasoning tokens, no accuracy gain | arXiv:2602.11988 |
+| A cache read costs about one tenth of an input token | ~**1/10** of input price | arXiv:2610.34817 |
 
-## Architecture (Hooks + Skills)
+The practical consequence: optimizing the system prompt is a small lever. Tool observations, cache reuse and review loops are the large ones.
 
-![How it works](assets/arch-flow.gif)
+## 3. The new order
 
-<details>
-<summary><b>Text diagram (for screen readers and copy/paste)</b></summary>
-
-```text
-[User request / Tool command]
-                      │
-                      ▼
- ┌──────────────────────────────────────────────────────────────┐
- │ LAYER 1: LOCAL HOOKS (Python / Local CPU - COST: 0 TOKENS)   │
- │  • observation_trimmer.py: Truncates logs/CSVs (CoACT/Cave.) │
- │  • context_monitor.py: Watches the session token ceiling     │
- └────────────────────────────┬─────────────────────────────────┘
-                              │ (Sends the filtered observation)
-                              ▼
- ┌──────────────────────────────────────────────────────────────┐
- │ LAYER 2: MASTER SKILL & SUBSKILLS (Prompt / LLM Reasoning)   │
- │  • SKILL.md (Universal Orchestrator)                         │
- │  • subskills/01-terse-communication.md (Caveman + Punisher)  │
- │  • subskills/02-lazy-execution.md (Ponytail + Refactoring)   │
- │  • subskills/03-observation-trimmer.md (TRC + CoACT Rules)   │
- │  • subskills/04-state-compactor.md (ACON + TRACE Checkpoint) │
- │  • subskills/05-prompt-budgeting.md (LLMLingua Allocation)   │
- └──────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+  A[01 Cache discipline] --> B[02 Observation masking]
+  B --> C[03 Task-boundary compaction]
+  C --> D[04 Minimal code context]
+  D --> E[05 Context pruning]
+  E --> F[06 Output budget]
+  F --> G[07 Experience memory]
+  G --> H[08 Telemetry]
+  H --> I[09 Lazy execution]
 ```
 
-</details>
+| # | Layer | Question it answers | Core rule | Strongest evidence |
+|---|---|---|---|---|
+| 01 | [Cache discipline](subskills/01-cache-discipline.md) | Is the prefix stable? | Freeze system and tools; volatile values last | −41% to −80% input cost (arXiv:2601.06007); +75% when the prefix is rebuilt (arXiv:2610.34817) |
+| 02 | [Observation masking](subskills/02-observation-masking.md) | What can leave the context? | Last 5 observations verbatim; stub the rest | −50.9% to −57.1% cost (arXiv:2508.21433); 18.0% vs 15.0% (arXiv:2405.15793) |
+| 03 | [Task-boundary compaction](subskills/03-task-boundary-compaction.md) | When should history shrink? | Compact when a stage closes; pin intent | +9.2 pp vs fixed threshold (arXiv:2610.02163); +21 pp commitments (arXiv:2610.20116) |
+| 04 | [Minimal code context](subskills/04-minimal-code-context.md) | What code does the model need? | Literal code, ~100 lines, keep/drop | −79.4% tokens per resolve (arXiv:2607.09691) |
+| 05 | [Context pruning](subskills/05-context-pruning.md) | What can be deleted? | Whole segments, only when long and redundant | −5.46 EM without budget control (arXiv:2310.05736) |
+| 06 | [Output budget](subskills/06-output-budget.md) | How much should the model say? | Terse prose, full reasoning for math/debug | −22.67% cost (arXiv:2401.05618) |
+| 07 | [Experience memory](subskills/07-experience-memory.md) | What should survive the session? | Failures and root causes, with expiry | 21/24 vs 6/24 root causes (arXiv:2610.36153) |
+| 08 | [Telemetry](subskills/08-telemetry.md) | Did it actually save money? | Billed cost, cache, steps, retries | 0.6x tokens ≠ 0.6x cost (arXiv:2609.32961) |
+| 09 | [Lazy execution](subskills/09-lazy-execution.md) | How small should the change be? | YAGNI and surgical diffs | Engineering heuristic; labeled as such |
 
-| Subskill | Focus | Basis |
+## 4. Layer by layer
+
+### 01 — Cache discipline
+
+**Rules**
+- Freeze the system prompt, tool definitions and skill text at the top of the prompt.
+- Put timestamps, UUIDs, counters, `pwd` and `git status` in the last message, never in the prefix.
+- Serialize deterministically; keep the tool set fixed for the session.
+- Never rewrite, reorder or summarize history that was already sent.
+- Log `cache_read` and `cache_write` per call.
+
+**Evidence**
+- Rebuilding the prefix every turn raised cost by **75%** in a real agent case. **108/120 (90%)** of cache mis-integrations produced no error and correct output; only billing telemetry found them (arXiv:2610.34817).
+- Correct prompt caching saved **41% to 80%** of input cost (arXiv:2601.06007).
+- Derived: a broken prefix costs about **5x** on prefix spend. A compression must remove **more than 80%** of the input to break even against that loss.
+
+### 02 — Observation masking
+
+**Rules**
+- Keep the last **five** observations verbatim.
+- Replace older observations with one line: `[obs 12 | shell | exit=1 | 3 errors | src/api.ts]` plus a pointer to the full artifact.
+- Compress the new observation **before appending it**. Never rewrite observations already sent.
+- Preserve exit codes, stderr, stack traces, paths, line numbers and diff hunks.
+- Never mask the tool that is central to the current task (edit, test, build).
+- Read files in windows of about **100 lines**.
+
+**Evidence**
+- Masking cut cost per instance by **50.9% to 57.1%**, with equal or better solve rate in 4 of 5 configurations; LLM summarization never beat it consistently (arXiv:2508.21433).
+- Keeping the last five observations scored **18.0% vs 15.0%** with full history (arXiv:2405.15793).
+- Compressing only the new observation cut total tokens by **33.0%** and raised PASS@1 by **2.0 pp**, without more steps (arXiv:2607.02911).
+- Aggressive compression can backfire: LLMLingua-2 added **+111%** steps, and recurrent summarization cut correct termination from **60.6% to 37.3%** (arXiv:2607.02911, arXiv:2608.06503).
+
+### 03 — Task-boundary compaction
+
+**Rules**
+- Compact when a stage closes: root cause located, bug reproduced, plan approved, tests pass.
+- Require two lines before compaction: `STAGE CLOSED:` and `EVIDENCE IN USE:`.
+- Keep a `PINNED` block verbatim: user messages, constraints, commitments, reversed decisions. Cap at about 25% of the window.
+- Summarize tool output and dead hypotheses. Never rewrite the user's prose.
+- End with `STATE:` and `NEXT ACTION:`.
+- Use the host's native compaction. Do not reimplement it in the prompt.
+
+**Evidence**
+- Fixed-threshold compaction scored **1.6 pp below** full history. Progress-triggered compaction scored **39.6% vs 30.4%** (+9.2 pp) (arXiv:2610.02163).
+- Pinning commitments raised retention from **53.1% to 74.1%** (+21 pp); pinned facts rose from **75.3% to 97.8%** (arXiv:2610.20116).
+- Compression can raise retrieval by **+41 calls** while completion looks unchanged; the hidden cost appears before the quality drop (arXiv:2608.16370).
+
+### 04 — Minimal code context
+
+**Rules**
+- Locate the edit site with search, AST or a repository map.
+- Pass code **literally**. Never replace source with a prose summary.
+- Read about **100 lines** around the target.
+- Prefer keep/drop selection; drop what the next command does not reference.
+- Expose skill and tool metadata first; load the full body only on use.
+
+**Evidence**
+- Keep/drop used **19,300 vs 93,700 tokens per resolve (−79.4%)**, with 25/70 vs 19/70 resolved (arXiv:2607.09691).
+- Prose summaries answered **4/45** behavioral questions; source code answered **27/45** (arXiv:2607.09691).
+- A 100-line window solved **18.0%**; whole file solved **12.7%** (arXiv:2405.15793).
+
+### 05 — Context pruning
+
+**Rules**
+- Keep the system prompt and the latest user message nearly intact (about 85–90%).
+- Delete whole segments: lines, paragraphs, hunks or files. Never prune tokens inside a sentence.
+- Trigger only when the prompt is long (about 8k–10k tokens) **and** redundancy is detectable.
+- If the prompt is short or dense, pass it through unchanged.
+- Never rewrite a cached prefix.
+
+**Evidence**
+- Removing the budget controller cost **5.46 EM**; random selection cost **6.30 EM** (arXiv:2310.05736).
+- Token-level pruning lost **33.1 points** at 20x (arXiv:2310.05736).
+- LLMLingua lost **4.0 points** at 2x on a short-prompt benchmark; the original gain came from removing redundant demonstrations (arXiv:2505.00019).
+- Removing skill blocks raised pass rate in **8/11** cases and cut cost in **9/11**; adding blocks raised pass rate in **0/9** (arXiv:2604.09297).
+
+### 06 — Output budget
+
+**Rules**
+- Set `max_tokens` by response type.
+- Remove preambles, restatements and summaries of work just finished.
+- Keep full reasoning for math, debugging and architecture.
+- Preserve code, commands, diffs, errors, paths and identifiers.
+- Never combine structured output with tool calling in the same step. Use two passes.
+
+**Evidence**
+- Concise chain-of-thought cut output by **48.70%** and cost by **22.67%**; math on GPT-3.5 lost **27.69%** (arXiv:2401.05618).
+- Output is **24.4%** of token spend in a coding-agent study (arXiv:2601.14470).
+- Schema plus tools in one step drove tool invocation from **100% to 0%** in 7 of 7 configurations; two-pass restored it (arXiv:2606.25605).
+
+### 07 — Experience memory
+
+**Rules**
+- Keep `FAILURES.md` and `RCA.md` append-only: date, attempt, failure, paths, reproducible command, expiry.
+- Read relevant entries at session start.
+- Page every read: `content`, `page/total`, `has_more`, `budget_left`, `hint`.
+- Cap the store at about **7k tokens**; validate writes against similar entries.
+- Expire entries that no longer reproduce.
+
+**Evidence**
+- Repository memory of decisions and root causes scored **21/24 vs 6/24** (p = 1.3e-5) and cut input from **196.6K to 43.3K tokens** (arXiv:2610.36153).
+- External memory did not beat full context on quality: Mem0 scored **66.88% vs 72.90%** while cutting latency (arXiv:2504.19413).
+- A wrong note poisons future sessions; written-back web content is a prompt-injection channel (arXiv:2610.36153).
+
+### 08 — Telemetry
+
+**Rules**
+- Log one JSON line per call: fresh input, cache write, cache read, output, reasoning, tool class, steps, retries, blocked actions, wall time, result.
+- Classify tool calls as retrieval or execution.
+- Compute billed cost with provider price tiers.
+- Run A/B with the same model and tasks, at least 3 runs.
+- Report the pair (quality, cost), never one savings number alone.
+
+**Evidence**
+- At **0.6x tokens**, billed cost was **0.71x to 0.95x** and latency **0.79x to 1.0x**; one-third of tokens ran **1.2x to 1.8x slower** (arXiv:2609.32961).
+- Compression raised retrieval by **+41 calls** with completion statistically unchanged (arXiv:2608.16370).
+- At temperature 0, about **9%** of per-task results still flip between identical runs (arXiv:2607.09691).
+
+### 09 — Lazy execution
+
+**Rules**
+- Apply YAGNI; reuse existing utilities.
+- Ship surgical patches; do not re-emit whole files.
+- Adopt the role that narrows the search space.
+- Do not add a rule or abstraction without an A/B.
+
+**Evidence**
+- This is an engineering heuristic, not a measured token lever. The “−45% tokens / −53% code” figure comes from the Ponytail project, not a controlled study.
+- Removing skill blocks raised pass rate in **8/11** cases; adding them raised it in **0/9** (arXiv:2604.09297).
+
+## 5. What we no longer claim
+
+| v1 claim | Problem | v2 position |
 |---|---|---|
-| [01 — Terse Communication](subskills/01-terse-communication.md) | Dry answers, zero ceremony | Caveman + Punisher |
-| [02 — Lazy Execution](subskills/02-lazy-execution.md) | Smallest diff that works, YAGNI | Ponytail |
-| [03 — Observation Trimmer](subskills/03-observation-trimmer.md) | Cutting logs and API outputs | CoACT + TRC |
-| [04 — State Compactor](subskills/04-state-compactor.md) | Structured state memory | ACON + TRACE |
-| [05 — Prompt Budgeting](subskills/05-prompt-budgeting.md) | Initial context budget | LLMLingua |
+| “6 scientific papers” with 6 paraphrased titles | All six titles were wrong | 40 papers reviewed; exact titles in [references/papers.md](references/papers.md) |
+| “49.7% CoT cut” | The source reports 0.1015→0.0576, which is **43.25%** | 43.25%, and the metric is token per complexity, not total tokens |
+| “TRACE cuts peak tokens 31–54%” | That range belongs to ACON; TRACE does not report peak tokens | ACON: 26–54% peak; TRACE: behavioral stability |
+| “ACON 99% cheaper” | The paper reports **>95% retention** of the distilled compressor | >95% retention |
+| “LLMLingua preserves 100% of the instruction” | It allocates a budget across instruction, demonstrations and question | Budget allocation |
+| “−58.5% per session” | Additive projection, not measured | Removed from the headline; benchmark planned |
+| “Caveman −98.9%, Ponytail −45%/−53%” | Repository claims, not controlled studies | Labeled as project claims (grade D) |
 
----
+## 6. Measured vs projected
 
-## Theoretical Background & References
+| Number | Status | Where it comes from |
+|---|---|---|
+| Cache saves 41–80% of input cost | Measured | arXiv:2601.06007 |
+| Prefix rebuild adds 75% cost | Measured case | arXiv:2610.34817 |
+| Masking saves 50.9–57.1% | Measured | arXiv:2508.21433 |
+| Last-5 observations: +3 pp | Measured | arXiv:2405.15793 |
+| CoACT: −33.0% tokens, +2.0 pp | Measured | arXiv:2607.02911 |
+| AutoCompact: +9.2 pp | Measured | arXiv:2610.02163 |
+| Pin commitments: +21 pp | Measured | arXiv:2610.20116 |
+| Literal code: −79.4% tokens | Measured (single-shot, oracle localization) | arXiv:2607.09691 |
+| Root-cause memory: 21/24 vs 6/24 | Measured (n=8, 852 commits) | arXiv:2610.36153 |
+| **End-to-end suite savings** | **Projected / not yet measured** | Benchmark in §10 |
 
-The repo is built strictly on 9 sources of knowledge:
+No paper measures total billed cost (fresh input + cache write + cache read + output + reasoning + compressor) for a full stack. That is the gap this repo must close before publishing a single savings percentage.
 
-<details>
-<summary><b>3 repositories + 6 scientific papers — click to expand</b></summary>
+## 7. Architecture
 
-### Open-Source Repositories
+```text
+[User request / tool command]
+              │
+              ▼
+┌──────────────────────────────────────────────────────────────┐
+│ LAYER 1: LOCAL HOOKS (Python / CPU — 0 LLM tokens)           │
+│  • observation_trimmer.py: trims a single large output       │
+│  • context_monitor.py: estimates history; emits a notice     │
+└───────────────────────────┬──────────────────────────────────┘
+                            ▼
+┌──────────────────────────────────────────────────────────────┐
+│ LAYER 2: MASTER SKILL + SUBSKILLS                            │
+│  01 cache discipline        06 output budget                 │
+│  02 observation masking     07 experience memory             │
+│  03 task-boundary compaction 08 telemetry                    │
+│  04 minimal code context    09 lazy execution                │
+│  05 context pruning                                          │
+└──────────────────────────────────────────────────────────────┘
+```
 
-1. **JuliusBrussee/caveman** — *"Why use many token when few token do trick."*
-   - **Repository**: GitHub JuliusBrussee/caveman
-   - **Contribution**: Ultra-concise communication style (*Caveman Voice*) and local tool-output compression proxies. Cuts CSV and log returns by up to **98.9%**.
-2. **Wennington123/punisher-mode** — *High-autonomy, low-friction operational mode for Command Code.*
-   - **Repository**: GitHub Wennington123/punisher-mode
-   - **Contribution**: Autonomous operating mode. Removes courtesy preambles ("Sure, I'll help...") and unnecessary confirmation *loops*, reducing latency and consumption in multi-turn conversations.
-3. **DietrichGebert/ponytail** — *Makes your AI agent think like the laziest senior dev in the room.*
-   - **Repository**: GitHub DietrichGebert/ponytail
-   - **Contribution**: YAGNI (*You Aren't Gonna Need It*) philosophy. Forces changes through short patches/diffs instead of re-emitting whole files, cutting **token consumption by 45%** and **written code by 53%**.
-
-### Empirical Scientific Papers
-
-4. **Code Smells & Chain of Thought Token Consumption** (2025)
-   - **Citation**: *Investigating Token Efficiency in Automated Software Engineering via Chain of Thought Reasoning.* (arXiv:2504.15989)
-   - **Contribution**: Empirical proof that polluted code (*code smells*) inflate the model's CoT reasoning steps. Prior refactoring and role framing (*Responsibility Tuning*) reduce tokens per complexity unit from `0.1015` to `0.0576` (**49.7% cut in CoT**).
-5. **CoACT: Observation Compression via Next-Action Preservation** (2026)
-   - **Citation**: *CoACT: Frame-guided Observation Compression for Long-Horizon Agent Workflows.* (arXiv:2607.02911)
-   - **Contribution**: Observation compression algorithm based on next-action preservation. Cuts tool output tokens by **55.9%** without hurting the success rate (*PASS@1*).
-6. **Tool-Result Clearing (TRC) & Context Compression Policy** (2026)
-   - **Citation**: *Context Compression Tradeoffs in Long-Horizon AI Agent Workflows.* (arXiv:2609.32961)
-   - **Contribution**: Shows that replacing old tool results with placeholders (`[output cleared]`) preserves *KV-cache reuse* and lowers accumulated cost to **0.57x of the baseline**.
-7. **TRACE: Boundary-Local Execution Verifier** (2026)
-   - **Citation**: *TRACE: Recurrent Context Compression with Boundary Execution Verification.* (arXiv:2608.06503)
-   - **Contribution**: Prevents loss of local execution state inside long summaries. Eliminates repetitive re-exploration *loops* and cuts peak tokens by **31% to 54%**.
-8. **ACON: Agent Context Optimization** (2025)
-   - **Citation**: *Agent Context Optimization via Contrastive Task Feedback & Compressor Distillation.* (arXiv:2510.00615)
-   - **Contribution**: Structures context into state tables (`VARS`, `TODO`, `GUARDRAILS`) and distills lightweight compressor models (99% cheaper).
-9. **LLMLingua: Compressing Prompts for Accelerated Inference** (EMNLP 2023)
-   - **Citation**: *LLMLingua: Compressing Prompts for Accelerated Inference via Small Language Models.* (arXiv:2023.emnlp-main.825)
-   - **Contribution**: Entropy-based budget allocation. Preserves 100% of the core instruction and compresses redundant *few-shot* demonstrations by up to **5x**.
-
-</details>
-
----
-
-## Visual Dashboard & Performance Charts
-
-### Chart 1: Percentage Token Savings per Optimization Layer
-![Percentage Token Reduction](assets/chart_token_savings.png)
-
-### Chart 2: Accumulated Context Growth Across 15 Turns
-![Context Growth](assets/chart_context_growth.png)
-
----
-
-## Mathematical Modeling & Activation ROI
-
-### 1. Activation Cost Adjusted for Prompt Caching
-When the Master Skill and its Subskills are loaded into the system prompt ($N_{skill} \approx 1{,}200 \text{ tokens}$), the accumulated cost over a session of $T$ turns with *Prompt Caching* discount ($d_{cache} \approx 0.90$) is:
-
-$$C_{activation} = N_{skill} + (T - 1) \times N_{skill} \times (1 - d_{cache})$$
-
-For a 15-turn session:
-$$C_{activation} = 1{,}200 + (14 \times 1{,}200 \times 0.10) = 2{,}880 \text{ input tokens.}$$
-
-### 2. Net Savings Equation
-$$\Delta \text{Tokens}_{net} = \Delta \text{Output} + \Delta \text{Obs} + \Delta \text{CoT} + \Delta \text{State} - C_{activation}$$
-
-### 3. Numeric Example in a Typical 15-Turn Session
-
-| Metric / Layer | Without optimization | With Omni-Token Optimizer | Net savings |
-| :--- | :---: | :---: | :---: |
-| **Response Tokens (Output)** | 6,000 (400/turn) | 1,200 (80/turn) | **-4,800 tokens** (~4x more valuable) |
-| **Tools / Observations** | 60,000 (5 calls) | 7,500 (CoACT/TRC/Hook) | **-52,500 tokens** |
-| **History Accumulation (Peak)** | 22,600 tokens | 7,200 tokens (ACON/TRACE) | **-15,400 tokens** |
-| **Skill Activation Cost** | 0 tokens | 2,880 tokens | +2,880 tokens |
-| **SESSION TOTAL** | **140,000 tokens** | **58,000 tokens** | **-82,000 tokens (-58.5%)** |
-
-> These numbers are a **projection** composed from the per-layer figures in CoACT/TRC, not a controlled benchmark of this repo. A same-model A/B test with pass rate and retry cost is tracked in the [TODO & Roadmap](#todo--roadmap).
-
-**Return Factor (ROI)**: for every 1 token spent keeping the suite active, the session saves **28.4 API tokens**.
-
----
-
-## File Structure
+The local hooks cannot see the whole history. They trim the current output and estimate size. The session-level masking and compaction are behavioral rules in the subskills. The OpenCode plugin does **not** modify the system prompt; native compaction handles overflow.
 
 ```text
 omni-token-optimizer/
-├── SKILL.md                          # Master Skill (universal orchestrator)
-├── AGENTS.md                         # Lean behavioral rules for agent files
-├── README.md                         # Full docs, theory and empirical basis
-├── install.sh                        # One-line installer (curl | bash)
-├── assets/
-│   ├── logo-light.svg                # Logo (light theme)
-│   ├── logo-dark.svg                 # Logo (dark theme)
-│   ├── arch-flow.gif                 # Animated architecture diagram
-│   ├── demo-opencode.gif             # Real demo: install + trim in OpenCode
-│   ├── chart_token_savings.png       # Per-layer savings chart
-│   └── chart_context_growth.png      # Context growth curve chart
+├── SKILL.md                    # master skill: priority order and non-negotiables
+├── AGENTS.md                   # short behavioral rules for agent configs
+├── README.md                   # this file
+├── references/papers.md        # 40-paper bibliography and evidence map
 ├── subskills/
-│   ├── 01-terse-communication.md     # Terse style and autonomy (Caveman + Punisher)
-│   ├── 02-lazy-execution.md          # Lean development and roles (Ponytail + Refactoring)
-│   ├── 03-observation-trimmer.md     # Observation trimming rules (CoACT + TRC)
-│   ├── 04-state-compactor.md         # Structured state memory (ACON + TRACE)
-│   └── 05-prompt-budgeting.md        # Prompt budget allocation (LLMLingua)
+│   ├── 01-cache-discipline.md
+│   ├── 02-observation-masking.md
+│   ├── 03-task-boundary-compaction.md
+│   ├── 04-minimal-code-context.md
+│   ├── 05-context-pruning.md
+│   ├── 06-output-budget.md
+│   ├── 07-experience-memory.md
+│   ├── 08-telemetry.md
+│   └── 09-lazy-execution.md
 ├── hooks/
-│   ├── observation_trimmer.py        # Local Python hook (zero tokens) to truncate logs/APIs
-│   └── context_monitor.py            # Local Python hook (zero tokens) to watch the context ceiling
-└── plugins/
-    └── opencode/
-        ├── index.ts                  # OpenCode v2 plugin: wires the hooks through the plugin API
-        └── trim.ts                   # Pure trim/token-estimation logic (testable)
+│   ├── observation_trimmer.py  # trims one large tool output
+│   └── context_monitor.py      # estimates history; emits a notice
+├── plugins/opencode/           # OpenCode v2 plugin
+└── install.sh
 ```
 
----
+## 8. Installation
 
-## Installation & Integration Guide
-
-### 1. One-line install (Linux/macOS)
+### One-line install (Linux/macOS)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Wennington123/omni-token-optimizer/main/install.sh | bash
 ```
 
-The script auto-detects your agent's skills folder (`~/.commandcode/skills`, `~/.claude/skills` or `~/.config/opencode/skills`), installs the skill + subskills + hooks, copies the hooks to `~/.commandcode/hooks/` if it exists and prints the activation snippet. If `~/.config/opencode/` exists, it also installs the skill into `~/.config/opencode/skills/` and the hook plugin into `~/.config/opencode/plugins/` — even when the detected root is a different one. Options: `--dir DIR` (alternative skills root) and `--uninstall`.
+The script auto-detects your agent's skills folder (`~/.commandcode/skills`, `~/.claude/skills` or `~/.config/opencode/skills`). It installs the skill, subskills, hooks and, when `~/.config/opencode/` exists, the OpenCode plugin. Options: `--dir DIR` and `--uninstall`.
 
-Restart the agent session and the skill loads automatically.
-
-### 2. Paste into your AI agent (Claude Code, Cursor, Command Code, etc.)
-
-Copy the block below, paste it into your agent and ask it to run:
-
-```text
-Install and activate the omni-token-optimizer skill from the repo
-https://github.com/Wennington123/omni-token-optimizer
-
-Steps:
-1. Clone the repo (shallow) into a temporary directory.
-2. Copy SKILL.md, AGENTS.md, subskills/ and hooks/ into your agent's
-   skills folder, creating the omni-token-optimizer/ subdirectory (e.g.
-   ~/.claude/skills/omni-token-optimizer/ — if ~/.commandcode/skills
-   exists, use it).
-3. chmod +x every hooks/*.py.
-4. If ~/.commandcode/hooks exists, copy hooks/*.py there too.
-5. List the installed files to confirm and explain how to activate the
-   skill in a new session.
-Do not modify any other file on my system.
-```
-
-### 3. Manual installation
+### Manual installation
 
 ```bash
 git clone --depth 1 https://github.com/Wennington123/omni-token-optimizer.git
-cp -r omni-token-optimizer ~/.claude/skills/omni-token-optimizer   # adjust to your agent
+cp -r omni-token-optimizer ~/.claude/skills/omni-token-optimizer
 chmod +x ~/.claude/skills/omni-token-optimizer/hooks/*.py
 ```
 
-### 4. Per-agent integration
+### Per-agent notes
 
-- **Claude Code / Command Code**: the skill is auto-discovered from the skills folder; for `context_monitor.py` (which speaks the JSON hooks protocol and injects the subskill 04 compaction warning), use the tested config printed by `install.sh` — threshold adjustable via `OMNI_TOKEN_THRESHOLD`. `observation_trimmer.py` has **no** wiring in those agents: PreToolUse hooks cannot replace the output the model actually sees (they only inject extra context), so wiring it would increase tokens instead of reducing them — it exists for the case below.
-- **OpenCode (v2)**: full support via skill + local plugin — see [OpenCode Integration](#5-opencode-integration-v2).
-- **Cursor / VS Code Agent**: add the contents of `AGENTS.md` to your `.cursorrules` or `system_prompt.md`.
-- **Custom Python agents**: wire `hooks/observation_trimmer.py` into your tool-return handler (where the output can be replaced before the API call) and `hooks/context_monitor.py` into your session loop.
+- **Claude Code / Command Code**: the skill is auto-discovered. `context_monitor.py` speaks the JSON hook protocol and emits a compaction notice; set `OMNI_TOKEN_THRESHOLD`. `observation_trimmer.py` has no wiring there, because PreToolUse hooks cannot replace the output the model sees.
+- **OpenCode**: full support via skill and local plugin. See [§9](#9-opencode-integration).
+- **Cursor / VS Code Agent**: add `AGENTS.md` to your rules file.
+- **Custom Python agents**: wire `observation_trimmer.py` into the tool-return handler and `context_monitor.py` into the session loop.
 
-### 5. OpenCode Integration (v2)
+## 9. OpenCode integration
 
-Tested on OpenCode **2.4.1**. The integration uses two native mechanisms: the auto-discovered skill and a server plugin (v2 plugin API). Unlike Claude Code/Command Code, in OpenCode `observation_trimmer` gets real wiring: the `tool.execute.after` hook replaces the output the model sees, so log trimming actually works.
-
-#### Manual installation
+Tested on OpenCode 2.4.1. The integration uses the auto-discovered skill and a server plugin.
 
 ```bash
-git clone --depth 1 https://github.com/Wennington123/omni-token-optimizer.git
-cd omni-token-optimizer
-
-# 1. Global skill (auto-discovered)
 mkdir -p ~/.config/opencode/skills/omni-token-optimizer
 cp SKILL.md AGENTS.md ~/.config/opencode/skills/omni-token-optimizer/
-cp -r subskills hooks ~/.config/opencode/skills/omni-token-optimizer/
-
-# 2. Plugin (local hooks)
+cp -r subskills hooks references ~/.config/opencode/skills/omni-token-optimizer/
 mkdir -p ~/.config/opencode/plugins
 cp -r plugins/opencode ~/.config/opencode/plugins/omni-token-optimizer
 ```
 
-In `~/.config/opencode/opencode.json` (OpenCode reloads skill and plugin on save, no restart needed):
+In `~/.config/opencode/opencode.json`:
 
 ```jsonc
 {
@@ -295,69 +350,87 @@ In `~/.config/opencode/opencode.json` (OpenCode reloads skill and plugin on save
 }
 ```
 
-- `instructions` keeps the Master Skill **always on** (equivalent to auto-load). Without it, the skill is still available on demand (mention `@omni-token-optimizer` in your prompt).
-- Without the `plugins` key the skill still works, but the local hooks stay off.
-- The plugin is also loaded from `.opencode/plugins/` (per project) if you prefer a local scope.
-
-#### What the plugin does (0 LLM tokens)
-
-| Hook | Subskill | Behavior |
-| --- | --- | --- |
-| `tool.execute.after` | 03 — Observation Trimmer | Truncates long `shell` output above **160 lines and 6,000 characters**: keeps the first 40 lines, error lines from the middle and the last 30, with a `[... omni-token-optimizer: N lines / M chars trimmed ...]` marker. Never touches results carrying attachments (images/PDFs). |
-| `session.context` | 04 — State Compactor | Estimates the history (~4 chars/token) and, above the threshold, injects the `[TOKEN_WARNING]` notice into the system prompt — **once**, repeating only if the context grows ≥25% or after 2 min. |
-
-#### Options
-
-Through `options` on the plugin entry in `opencode.json`, or environment variables (fallback):
+Recommended compaction settings:
 
 ```jsonc
-"plugins": [
-  {
-    "package": "/home/YOUR_USER/.config/opencode/plugins/omni-token-optimizer",
-    "options": { "contextThreshold": 120000, "debug": true }
+{
+  "compaction": {
+    "auto": true,
+    "keep": { "tokens": 24000 },
+    "buffer": "20%",
+    "background": true
+  },
+  "agents": {
+    "compaction": { "model": "<cheaper-model>" }
   }
-]
+}
 ```
+
+### What the plugin does (0 LLM tokens)
+
+| Hook | Subskill | Behavior |
+|---|---|---|
+| `tool.execute.after` | 02 — Observation masking | Trims long `shell` output above 160 lines and 6,000 characters: keeps the first 40 lines, error lines from the middle and the last 30, with a marker. Never touches attachments. |
+| `session.context` | 03 — Task-boundary compaction | Estimates history (~4 chars/token) and **logs** a notice above the threshold. It does not write into the system prompt, because that would break the prefix cache. |
+
+### Options
 
 | Option | Env | Default | Description |
-| --- | --- | --- | --- |
-| `contextThreshold` | `OMNI_TOKEN_THRESHOLD` | `120000` | Token threshold for the compaction notice |
-| `contextRewarnRatio` | — | `1.25` | Re-warn once the context grows by this fraction since the last notice |
-| `contextRewarnMs` | — | `120000` | Minimum window (ms) between notices |
-| `trimTools` | `OMNI_TRIM_TOOLS` | `"shell"` | Tools whose output may be truncated (comma-separated list) |
-| `trimMaxChars` | `OMNI_TRIM_MAX_CHARS` | `6000` | Character trigger for trimming |
-| `trimMaxLines` | `OMNI_TRIM_MAX_LINES` | `160` | Line trigger for trimming |
-| `debug` | `OMNI_DEBUG=1` | `false` | Logs estimates and trims to the server stdout |
+|---|---|---|---|
+| `contextThreshold` | `OMNI_TOKEN_THRESHOLD` | `120000` | Token threshold for the context notice |
+| `contextRewarnRatio` | — | `1.25` | Re-log once the context grows by this fraction |
+| `contextRewarnMs` | — | `120000` | Minimum window between notices |
+| `trimTools` | `OMNI_TRIM_TOOLS` | `"shell"` | Tools whose output may be trimmed |
+| `trimMaxChars` | `OMNI_TRIM_MAX_CHARS` | `6000` | Character trigger |
+| `trimMaxLines` | `OMNI_TRIM_MAX_LINES` | `160` | Line trigger |
+| `debug` | `OMNI_DEBUG=1` | `false` | Log estimates and trims |
 
-#### Verification
+### Verification
 
-Save `opencode.json` and, in an agent session, run `seq 1 3000`: above the triggers the output becomes head + trim marker + tail. To check the context monitor, lower the threshold (`"contextThreshold": 100`) and watch the `[TOKEN_WARNING]` notice enter the system prompt on the next call.
+Run `seq 1 3000` in a session. Above the triggers, the output becomes head + marker + tail. To see the context notice, lower `contextThreshold` and enable `debug`. The notice is a log line, not a prompt change.
 
-#### Expected logs (not a bug)
+## 10. Benchmark roadmap
 
-The server log shows `msg="loading plugin"` **four times** at boot, always in two pairs: the global plugin is resolved in two locations (global and project) and re-resolved on the `config.updated` event that merges the project config. `PluginSupervisor` deduplicates by `id` and caches the module by `revision`, so `setup` runs **once** and each hook fires **once** per event — verified with a probe plugin: 1 `SETUP`, 1 `tool.execute.after` per call and 1 `[TOKEN_WARNING]` per request. Cost of the extra lines: a few ms, zero tokens.
+The suite must be measured before it publishes a total savings number.
 
-Saving `index.ts` or `trim.ts` makes the watcher dispose the previous instance before creating the new one — hot reload without restart and without handler accumulation.
+| Phase | Work | Exit criterion |
+|---|---|---|
+| 0 | Correct claims and add telemetry | No number without a source |
+| 1 | 30 tasks × 3 runs, baseline vs each lever | Billed cost reconciled with provider invoice |
+| 2 | Cache + masking | ≥20% cost reduction, resolve rate flat |
+| 3 | Task-boundary compaction + pin | +5 pp resolve or −15% cost, no regression |
+| 4 | Minimal code context + skill pruning | −30% context tokens per task |
+| 5 | Memory + output budget | Gain on repeated tasks, no math regression |
 
-### 6. Uninstall
+Metrics: resolve rate, billed cost, total tokens per resolve, cache hit rate, retrieval/execution ratio, steps, retries, blocked actions, wall time. Report the pair (quality, cost), with bootstrap confidence intervals and at least 3 runs.
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/Wennington123/omni-token-optimizer/main/install.sh | bash -s -- --uninstall
-```
+## 11. References
 
-In OpenCode, also remove the `instructions`/`plugins` entries from `~/.config/opencode/opencode.json` (the script removes the skill and the plugin, but does not edit that file).
+Core references (full corpus in [references/papers.md](references/papers.md)):
 
----
+1. **Don't Break the Cache: An Evaluation of Prompt Caching for Long-Horizon Agentic Tasks** — arXiv:2601.06007
+2. **Silent and Costly: Characterizing and Detecting Prompt-Caching Mis-Integration in LLM Agents** — arXiv:2610.34817
+3. **SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering** — arXiv:2405.15793
+4. **The Complexity Trap: Simple Observation Masking Is as Efficient as LLM Summarization for Agent Context Management** — arXiv:2508.21433
+5. **CoACT: Action-Preserving Observation Compression for Coding Agents** — arXiv:2607.02911
+6. **Towards Reliable Context Compression for Long-Horizon Agents: An Empirical Study of Execution Instability** — arXiv:2608.06503
+7. **ACON: Optimizing Context Compression for Long-horizon LLM Agents** — arXiv:2510.00615
+8. **AutoCompact: Learning When to Compact Context in Long-Horizon Coding Agents** — arXiv:2610.02163
+9. **Maximising Transparency in Context Compaction Improves Retention of Facts and Commitments for Lightweight Coding Agents** — arXiv:2610.20116
+10. **What Does Context Compression Cost an Agent? Interaction Costs Unrevealed by Task-Completion Metrics** — arXiv:2608.16370
+11. **What Context Does a Coding Agent Actually Need to Act?** — arXiv:2607.09691
+12. **SkillMOO: Multi-Objective Optimization of Agent Skills for Software Engineering** — arXiv:2604.09297
+13. **Evaluating AGENTS.md: Are Repository-Level Context Files Helpful for Coding Agents?** — arXiv:2602.11988
+14. **The Benefits of a Concise Chain of Thought on Problem-Solving in Large Language Models** — arXiv:2401.05618
+15. **Tokenomics: Quantifying Where Tokens Are Used in Agentic Software Engineering** — arXiv:2601.14470
+16. **Notation Matters: A Benchmark Study of Token-Optimized Formats in Agentic AI Systems** — arXiv:2605.29676
+17. **Constraint Tax in Open-Weight LLMs: An Empirical Study of Tool Calling Suppression Under Structured Output Constraints** — arXiv:2606.25605
+18. **Beyond Token Savings: A Systematic Study of Context Compression in LLM Agents** — arXiv:2609.32961
+19. **LLMLingua: Compressing Prompts for Accelerated Inference of Large Language Models** — arXiv:2310.05736
+20. **Stratum: Repository Memory for Coding Agents Beyond the Context Window** — arXiv:2610.36153
 
-## TODO & Roadmap
+Additional sources used for specific claims: Mem0 (arXiv:2504.19413), RouteLLM (arXiv:2406.18665), FrugalGPT (arXiv:2305.05176), Lost in the Middle (arXiv:2307.03172), and the rest of the 40-paper corpus in [references/papers.md](references/papers.md).
 
-- [ ] **Controlled A/B benchmark of the savings** — the **-58.5%** in [Mathematical Modeling](#mathematical-modeling--activation-roi) is a **projection** from the per-layer CoACT/TRC figures, not our own measurement. Still to measure: same model, same tasks (fixed and versioned in the repo), with and without skill + plugin, reporting (a) input/output tokens, (b) success rate (pass@1) and (c) **retry cost** — how many times the agent re-runs a command whose output was trimmed. Publish the harness and results together.
-- [ ] **Instrument retries in the plugin** — count re-runs after a trim, to detect over-compression instead of assuming it does not happen.
+## License
 
----
-
-## License & Contributing
-
-This project is distributed under the **MIT** license. Feel free to contribute new hooks or empirical improvements via Pull Requests!
-
-Enjoying it? Buy me a coffee: [ko-fi.com/wenningtondaquino](https://ko-fi.com/wenningtondaquino) ☕
+MIT. Contributions with measured evidence are welcome. A performance claim without a harness and a paired A/B will not be merged.
