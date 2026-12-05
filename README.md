@@ -412,6 +412,14 @@ Metrics: resolve rate, billed cost, total tokens per resolve, cache hit rate, re
 
 The first small run is reported in [§11](#11-local-benchmark). It is not the full benchmark; it already shows that the suite loses on short tasks and that the read-window hook trades fewer prompt tokens for more tool calls.
 
+### TODO
+
+- [ ] **Next target: multi-turn cache + compaction A/B.** Run a 10–15 turn coding task, same model and fixture, baseline vs v2. Measure `cache_read`, `cache_write`, prompt growth per turn, compaction triggers, tool calls and resolve rate. Exit criterion: ≥15% lower total tokens or ≥10% lower billed cost with resolve rate flat.
+- [ ] Repeat the benchmark on a provider that reports non-zero cost, so dollars can be compared.
+- [ ] Cut or lazily load the ~625-token always-on skill overhead.
+- [ ] Improve the read hook: grep-first nudge and skip the agent's own logs/stream files.
+- [ ] Broaden the suite: 20–30 tasks, two models, ≥3 runs, confidence intervals.
+
 ## 11. Local benchmark
 
 A small A/B test was run on **2026-12-05** with OpenCode 2.4.5 and `opencode-go/deepseek-v4.1-flash`. The full protocol and raw results are in [`benchmarks/2026-12-05/`](benchmarks/2026-12-05/README.md).
