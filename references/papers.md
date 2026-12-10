@@ -1,6 +1,6 @@
 # References
 
-The suite is based on a review of **40 papers** (2023–2026). Every quantitative claim in the README and subskills traces to one of these papers. Numbers were checked against the converted full text, not only the abstract.
+The suite is based on a review of **41 papers** (2023–2026). Every quantitative claim in the README and subskills traces to one of these papers. Numbers were checked against the converted full text, not only the abstract.
 
 The review corpus (PDFs, converted Markdown, extraction sheets and evidence matrix) is kept outside this repository. This file lists the public sources.
 
@@ -29,6 +29,8 @@ The review corpus (PDFs, converted Markdown, extraction sheets and evidence matr
 | Memory: 21/24 vs 6/24 root causes | arXiv:2610.36153 |
 | RouteLLM: up to 3.66x, OOD collapse | arXiv:2406.18665 |
 | Lost in the middle: −22 pp within 20 docs | arXiv:2307.03172 |
+| From-scratch rewrite: −45.3% code tokens, 715/715 frozen checks | arXiv:2612.10354 |
+| Downstream on rewritten repo: −36.5% understand, −35.1% execute | arXiv:2612.10354 |
 
 ## Full corpus
 
@@ -96,3 +98,7 @@ The review corpus (PDFs, converted Markdown, extraction sheets and evidence matr
 - **What Context Does a Coding Agent Actually Need to Act?** — Brian Sam-Bodden (2026). [arXiv:2607.09691](https://arxiv.org/abs/2607.09691)
 - **Authoring Agent Skills: A Software-Engineering Approach** — Giuseppe Destefanis (2026). [arXiv:2607.25032](https://arxiv.org/abs/2607.25032)
 - **Do Context Files Help Coding Agents? A Two-Agent Ablation Study on Real Repositories** — Prakhar Khatri (2026). [arXiv:2607.27250](https://arxiv.org/abs/2607.27250)
+
+### Repository-level code reduction
+
+- **Nanolize Code with Agents** — NVIDIA Research Efficient AI Team and Singapore Lab (2026). [arXiv:2612.10354](https://arxiv.org/abs/2612.10354). Rewrites a repository from scratch against behavior checks frozen on the original; open source at [NVlabs/nanolize](https://github.com/NVlabs/nanolize).

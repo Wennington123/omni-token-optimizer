@@ -24,6 +24,7 @@
 - Removing skill blocks raised pass rate in **8/11** cases and cut cost in **9/11**; adding blocks raised pass rate in **0/9** (arXiv:2604.09297).
 - Minimal literal code solved **25/70** vs **19/70** for full context at **−79.4%** tokens (arXiv:2607.09691).
 - The "−45% tokens / −53% code" figure comes from the Ponytail project, not a controlled study. Treat it as a project claim, not scientific evidence.
+- Indirect measured evidence for the cost side (2026-12-10): a from-scratch rewrite of bloated repositories cut source+config tokens **−45.3%** (9 repositories, **715/715** frozen behavior checks), and agents on the rewrite spent **−36.5%** tokens on downstream understanding tasks; the paper states that "agent-written code accelerates this growth" of bloat (arXiv:2612.10354). This quantifies the cost of the opposite behavior; it is **not** an A/B of the YAGNI rule itself, so rule 6 and the heuristic label stand.
 
 ## Metric
 

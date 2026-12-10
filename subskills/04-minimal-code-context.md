@@ -25,6 +25,10 @@
 - A 100-line read window solved **18.0%**; whole file solved **12.7%**; 30 lines solved **14.3%** (arXiv:2405.15793).
 - Repository context files did not improve correctness and added over **20%** cost (arXiv:2602.11988).
 
+## Note: flow vs stock
+
+Selecting context is a **flow** optimization: it changes what one session reads. The **stock** — the code itself — can also shrink: nanolize rewrites a repository from scratch against behavior checks frozen on the original, cutting code tokens **−45.3%** on average (715/715 checks) and downstream understanding cost **−36.5%** (arXiv:2612.10354). It is an upstream option for repositories you own and revisit, at a one-time cost of about $127–169 and 1h15–3h12 per repository. **Do not** rewrite third-party dependencies you do not own: the rewrite forks them away from upstream. This is a reference, not a rule of this suite; no layer was added.
+
 ## Metric
 
 Context tokens per resolved task, plus resolve rate. Track whether the agent re-reads the same path.
