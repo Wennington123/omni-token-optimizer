@@ -1,0 +1,12 @@
+{
+  "name": "omni-token-optimizer",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cache-aware token optimization for coding agents (OpenCode plugin, hooks and skills).",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test tests/*.test.ts",
+    "test:py": "python3 -m unittest discover -s tests -p 'test_*.py'"
+  }
+}

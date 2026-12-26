@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main, v3]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Unit tests (TypeScript, node:test)
+        run: node --test tests/*.test.ts
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests (hooks, community tools, privacy)
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Compile check
+        run: python3 -m py_compile hooks/*.py benchmarks/run_v3_bench.py benchmarks/community/*.py
+      - name: Shell syntax
+        run: bash -n install.sh
+      - name: Validate committed community summaries (if any)
+        run: |
+          shopt -s nullglob
+          files=(community/*.json)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "no community results yet"
+          else
+            for f in "${files[@]}"; do
+              python3 benchmarks/community/check.py "$f"
+            done
+          fi

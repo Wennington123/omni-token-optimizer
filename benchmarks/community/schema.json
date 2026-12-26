@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "omni-token-optimizer community benchmark result",
+  "type": "object",
+  "required": ["schema", "suite", "contributor", "model", "opencode_version", "os", "reps", "tasks", "totals"],
+  "properties": {
+    "schema": { "const": "omni-token-optimizer/community-result@1" },
+    "suite": { "type": "string" },
+    "created": { "type": "string" },
+    "contributor": { "type": "string", "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$" },
+    "model": { "type": "string", "minLength": 1 },
+    "opencode_version": { "type": "string", "minLength": 1 },
+    "os": { "type": "string", "minLength": 1 },
+    "reps": { "type": "integer", "minimum": 3 },
+    "notes": { "type": "string", "maxLength": 500 },
+    "tasks": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "minProperties": 2,
+        "additionalProperties": {
+          "type": "object",
+          "required": ["n", "total_tokens", "cost_usd", "correct"],
+          "properties": {
+            "n": { "type": "integer", "minimum": 1 },
+            "total_tokens": { "$ref": "#/$defs/metric" },
+            "cost_usd": { "$ref": "#/$defs/metric" },
+            "cache_read": { "$ref": "#/$defs/metric" },
+            "tool_calls": { "$ref": "#/$defs/metric" },
+            "wall_ms": { "$ref": "#/$defs/metric" },
+            "correct": { "type": "string", "pattern": "^[0-9]+/[0-9]+$" }
+          }
+        }
+      }
+    },
+    "totals": {
+      "type": "object",
+      "required": ["base", "v3", "delta"],
+      "properties": {
+        "base": { "$ref": "#/$defs/arm" },
+        "v3": { "$ref": "#/$defs/arm" },
+        "delta": {
+          "type": "object",
+          "required": ["cost_pct", "tokens_pct"],
+          "properties": {
+            "cost_pct": { "type": ["number", "null"] },
+            "tokens_pct": { "type": ["number", "null"] }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "metric": {
+      "type": "object",
+      "required": ["median"],
+      "properties": {
+        "median": { "type": ["number", "null"] },
+        "ci95": { "type": ["array", "null"], "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }
+      }
+    },
+    "arm": {
+      "type": "object",
+      "properties": {
+        "cost_usd_sum": { "type": "number" },
+        "tokens_sum": { "type": "number" },
+        "correct": { "type": "string" }
+      }
+    }
+  }
+}

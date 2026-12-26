@@ -1,0 +1,7 @@
+{
+  "deepseek-v4.1-flash": { "in": 0.15, "cacheRead": 0.003, "cacheWrite": 0, "out": 0.6, "limit": 100 },
+  "kimi-k3.1-pro": { "in": 2, "cacheRead": 0.2, "cacheWrite": 2, "out": 10, "limit": 60 },
+  "glm-5.3": { "in": 1.4, "cacheRead": 0.26, "cacheWrite": 0, "out": 4.4, "limit": 200 },
+  "longcat-2.5": { "in": 0.3, "cacheRead": 0.006, "cacheWrite": 0, "out": 1.2, "limit": 60 },
+  "gpt-6-luna": { "in": 0.1, "cacheRead": 0.01, "cacheWrite": 0, "out": 0.5, "limit": 15 }
+}

@@ -28,3 +28,10 @@
 ## Metric
 
 Retrieval calls divided by execution calls. If retrieval rises more than **1.5x to 2x** without task progress, the masking is too aggressive.
+
+## v3 addendum — ingestion gate first, batch later
+
+- Trim the new observation **before it enters context** (plugin `tool.execute.after`): ANSI/CR cleanup, repeated-line collapse, head + error lines + tail, and a character fallback for single-line output (minified JSON/logs). This is always cache-safe and compounds: a token removed at ingestion is never re-read on any later turn.
+- Preserve media attachments, diffs, stack traces, exit codes and paths; never touch a list of content parts that contains non-text media.
+- Do **not** mask old observations a little every turn. If history must shrink, elide one batch at a task boundary and compute the break-even first (subskill 10). Batched masking preserves 95–98% prefix reuse and cuts serving cost up to 18% (Break Later or Never).
+- Original outputs are kept in memory only; disk stash is opt-in (`stash: true`, `0600`, TTL) and never contains telemetry.

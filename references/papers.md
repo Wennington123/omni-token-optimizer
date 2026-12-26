@@ -102,3 +102,34 @@ The review corpus (PDFs, converted Markdown, extraction sheets and evidence matr
 ### Repository-level code reduction
 
 - **Nanolize Code with Agents** — NVIDIA Research Efficient AI Team and Singapore Lab (2026). [arXiv:2612.10354](https://arxiv.org/abs/2612.10354). Rewrites a repository from scratch against behavior checks frozen on the original; open source at [NVlabs/nanolize](https://github.com/NVlabs/nanolize).
+
+## v3 additions — cache economics and context cost (2026-12)
+
+These sources were added for v3. Claims sourced from them are marked in the README
+and in `subskills/10-cache-economics.md`.
+
+- **Context Has a Price: Adding and Removing Context for LLM Coding Agents under Prefix Caching** — arXiv:2611.22238 (2026-11). Rolling masking saves 19–36% without cache discount but raises cost 38–116% at 1/10 cache price; shorter prompts can increase steps.
+- **Break Later or Never: Prefix-Preserving Context Compaction for Coding Agents** — Research Square rs-11684582 (2026-11). Batched observation masking preserves 95–98% prefix reuse; context −50%, serving cost −18%, completion time −21%.
+- **Cache Engineering for Agents** — arXiv:2610.28577 (2026-10). KV-level drop/repos; tool-response rolling-drop improves score +1.7 and cost −27.7%.
+- **Residency Is Not Enough: Where Agent Prompts Lose the Prefix Cache, and What the Serving Layer Can Recover** — arXiv:2612.11419 (2026-12). Batching history rewrites cuts prefill per call by 40% on live SWE-bench tasks with no measurable success change.
+- **TokenPilot: Cache-Efficient Context Management for LLM Agents** — ACL Anthology 2026.findings-emnlp.899 (2026-10). Ingestion-aware compaction + lifecycle-aware eviction; cost −56% to −87% in continuous mode.
+- **Penro Loop: The Endless Ascent Inside a Finite Context Window** — arXiv:2612.27532 (2026-12). Agent-decided context self-management: cost −19% (128K), −41% (272K), −86–93% (1M long sessions).
+- **CliffCompaction: Cost-Efficient Compaction for Long-Horizon Coding Agents** — arXiv:2609.26779 (2026-09). Truncation-only, never-rewrite compaction: −50% cost on Terminal-Bench 2.0.
+- **Compact-Bench: Measuring What Context Compaction Costs Long-Horizon Coding Agents** — arXiv:2610.31710 (2026-10). LLM summaries retain ≤16% of recurring details; mechanical extraction retains 79.1%.
+- **An Empirical Study of Harness Design for Coding Agents** — arXiv:2609.20804 (2026-09). Rule-based elision before LLM summarization is the strongest context strategy; recoverable recall machinery is rarely used.
+- **Cache-Aware Prompt Compression: A Two-Tier Cost Model for LLM API Caching (CAPC)** — arXiv:2607.15516 (2026-07). Query-aware compression invalidates the prefix cache; stable query-agnostic compression + cache is cheapest (mean −49% over cache-only).
+- **Token Reduction Is Not Cost Reduction: An Empirical Study of End-to-End Efficiency in API-Based Coding Agents** — arXiv:2607.12161. Cache traffic ~87% of reconstructed cost; tokens ≠ dollars.
+- **TACO: A Self-Evolving Framework for Efficient Terminal Agents via Observational Context Compression** — arXiv:2604.19572 (2026-04). Learned compression rules; −12% to −27% tokens.
+- **Compress What You See, Not What You Say: Anchored Context Distillation for Latent-Observation Software Engineering Agents** — arXiv:2609.31430 (2026-09). Latent compression of old observations.
+- **StateTape: Action-Conditioned Evidence Lifecycle Modeling for Long-Horizon Coding Agents** — arXiv:2609.36319 (2026-09). Repository-state-aware evidence lifecycle.
+- **Evaluating KV-Cache Eviction Policies for LLM Agents: The Effect on the Shared System Prompt** — arXiv:2612.00909 (2026-12). Keep the shared prefix in cache; it costs no extra memory per session and preserves tool-doc recall.
+- **A Systematic Study of Context Compression in LLM Agents** — arXiv:2609.32961 (already in v2 corpus).
+- **Orbyt Labs — The Cache-Read Tax: Where AI Agent Token Spend Goes** — field note, 2026-09 (public blog). 344 sessions / 45,876 turns: cache reads 78.1% of cost-weighted spend, average 341,348 tokens re-read per turn.
+- **OpenAI prompt caching guide** — 2026 docs (crossover formula for cacheable prefix length vs reuse).
+
+### Community prior art (not papers)
+
+- OpenCode V2 plugins: `opencode-live-compact` (Haoming9527), `opencode-cache-compact` (lennartschoch), `opencode-smart-compact` (mokhtarabadi), `opencode-dcp` (artempavlov), `opencode-context-optimisations` (StrangeSid), `opencode-autocompact` (N0K0), `opencodev2-slim` (serkanalgur), `context-optimizer` (evermeer).
+- Claude Code hooks: `ctx-diet` (illuwa), `tokenslim` (alilfrances), `trimhook` (Allan-Nava), `token-saver` (AMKhaan), `tokenbrake` (33kain), `claude-output-trim` (ZizzX), `run-tool` (ibrahim-bayer).
+- OpenCode compaction cache note: PR getpaseo/paseo#12048 (native compaction read 0 cached tokens in baseline; fixed read 73,437 / write 618).
+

@@ -1,111 +1,143 @@
 import { Plugin } from "@opencode/plugin"
-import { estimateTokens, trimContent, type TrimOptions } from "./trim.ts"
+import { type PluginOptions, priceFor, resolveConfig } from "./config.ts"
+import { applyIngest } from "./ingest.ts"
+import {
+  applyBreakLater,
+  applyCompactionElide,
+  createPolicyState,
+} from "./policy.ts"
+import { createStash } from "./stash.ts"
+import { estimateTokens } from "./trim.ts"
 
-interface Options {
-  contextThreshold?: number
-  contextRewarnRatio?: number
-  contextRewarnMs?: number
-  trimTools?: string | string[]
-  trimMaxChars?: number
-  trimMaxLines?: number
-  readWindow?: number
-  enforceReadWindow?: boolean
-  debug?: boolean
-}
-
-const num = (value: unknown, fallback: number) => {
-  const n = Number(value)
-  return Number.isFinite(n) && n > 0 ? n : fallback
-}
-
-const list = (value: string | string[] | undefined) =>
-  (Array.isArray(value) ? value : (value ?? "").split(","))
-    .map((item) => item.trim())
-    .filter(Boolean)
+const BINARY_READ = /\.(pdf|png|jpe?g|gif|webp|avif|bmp|ico|tiff?)$/i
 
 export default Plugin.define({
   id: "omni-token-optimizer",
-  async setup(ctx) {
-    const options = (ctx.options ?? {}) as Options
-
-    // Context monitor (subskill 03): log when the assembled history gets big.
-    const contextThreshold = num(
-      options.contextThreshold ?? process.env.OMNI_TOKEN_THRESHOLD,
-      120_000,
-    )
-    const rewarnRatio = num(options.contextRewarnRatio, 1.25)
-    const rewarnMs = num(options.contextRewarnMs, 120_000)
-
-    // Observation trimmer (subskill 02): only noisy tools, only past a size guard.
-    const trimTools = new Set(list(options.trimTools ?? process.env.OMNI_TRIM_TOOLS ?? "shell"))
-    const trimOptions: TrimOptions = {
-      maxChars: num(options.trimMaxChars ?? process.env.OMNI_TRIM_MAX_CHARS, 6_000),
-      maxLines: num(options.trimMaxLines ?? process.env.OMNI_TRIM_MAX_LINES, 160),
-    }
-    const debug = options.debug === true || process.env.OMNI_DEBUG === "1"
-
-    // Minimal code context (subskill 04): cap a plain `read` at 120 lines.
-    // Binary reads (images, PDFs) are left alone; the read tool paginates with `next`.
-    const readWindow = num(options.readWindow ?? process.env.OMNI_READ_WINDOW, 120)
-    const enforceReadWindow =
-      options.enforceReadWindow !== false && process.env.OMNI_READ_WINDOW !== "0"
-    const BINARY_READ = /\.(pdf|png|jpe?g|gif|webp|avif|bmp|ico|tiff?)$/i
-
+  async setup(ctx: any) {
+    const options = (ctx.options ?? {}) as PluginOptions
+    const cfg = resolveConfig(options)
+    const state = createPolicyState()
+    const stash = createStash(cfg)
     const lastWarn = new Map<string, { tokens: number; at: number }>()
 
-    await ctx.tool.hook("execute.before", (event) => {
-      if (!enforceReadWindow || event.tool !== "read") return
-      const input = event.input as
-        | { path?: unknown; offset?: unknown; limit?: unknown }
-        | undefined
+    const dbg = (msg: string) => {
+      if (cfg.debug) console.log(`[omni-token-optimizer] ${msg}`)
+    }
+
+    // 04 · Minimal code context — cap only reads that did not pass an explicit
+    // limit (safe default). Mode "compat" reproduces v2's hard cap.
+    await ctx.tool.hook("execute.before", (event: any) => {
+      if (!cfg.readWindow || event.tool !== "read") return
+      const input = event.input as { path?: unknown; offset?: unknown; limit?: unknown } | undefined
       if (!input || typeof input.path !== "string" || BINARY_READ.test(input.path)) return
       const limit = typeof input.limit === "number" ? input.limit : undefined
-      if (limit !== undefined && limit <= readWindow) return
-      input.limit = readWindow
+      if (cfg.respectExplicitReadLimit && limit !== undefined) return
+      if (!cfg.respectExplicitReadLimit && limit !== undefined && limit <= cfg.readWindow) return
+      input.limit = cfg.readWindow
       if (typeof input.offset !== "number" || input.offset < 1) input.offset = 1
-      if (debug) console.log(`[omni-token-optimizer] read window ${readWindow} on ${input.path}`)
+      dbg(`read window ${cfg.readWindow} on ${input.path}`)
     })
 
-    await ctx.tool.hook("execute.after", (event) => {
+    // 02 · Ingestion gate — deterministic, cache-safe trim before the output
+    // enters context. Zero model calls; original is kept only when the opt-in
+    // local stash is enabled.
+    await ctx.tool.hook("execute.after", (event: any) => {
       if (event.status !== "completed") return
-      if (!trimTools.has(event.tool)) return
-      const content = trimContent(event.result.content as Parameters<typeof trimContent>[0], trimOptions)
-      if (!content) return
-      if (debug) console.log(`[omni-token-optimizer] trimmed ${event.tool} (${event.id})`)
-      event.result = { ...event.result, content: content as typeof event.result.content }
-    })
-
-    await ctx.session.hook("context", (event) => {
-      const tokens = estimateTokens(event.messages)
-      if (debug) console.log(`[omni-token-optimizer] session ${event.sessionID}: ~${tokens} tokens`)
-      if (tokens < contextThreshold) return
-
-      const previous = lastWarn.get(event.sessionID)
-      const now = Date.now()
-      if (previous && tokens < previous.tokens * rewarnRatio && now - previous.at < rewarnMs) return
-
-      if (lastWarn.size > 200) lastWarn.clear()
-      lastWarn.set(event.sessionID, { tokens, at: now })
-
-      // Do not push into event.system. A dynamic system message changes the
-      // prefix and invalidates the provider prompt cache (subskill 01).
-      // OpenCode already has native compaction; this hook is telemetry only.
-      if (debug) {
-        console.log(
-          `[omni-token-optimizer] context notice: ~${tokens} tokens (threshold ${contextThreshold}); ` +
-            "use native compaction and keep the prompt prefix frozen.",
+      if (!cfg.trimTools.includes(event.tool)) return
+      try {
+        const result = applyIngest(
+          event.tool,
+          event.result?.content,
+          cfg,
+          stash,
+          String(event.sessionID ?? "session"),
+          String(event.id ?? `${event.tool}-${Date.now()}`),
         )
+        if (!result.changed) return
+        event.result = { ...event.result, content: result.content }
+        state.trims += 1
+        state.trimCharsIn += result.charsIn
+        state.trimCharsOut += result.charsOut
+        dbg(
+          `trimmed ${event.tool} (${event.id}): ${result.charsIn} → ${result.charsOut} chars` +
+            (result.stashed ? ` · stash ${result.stashed}` : ""),
+        )
+      } catch (err) {
+        // fail-open: never break a tool result because the optimizer failed
+        dbg(`ingest error: ${String(err)}`)
       }
     })
 
-    if (debug) {
-      console.log(
-        `[omni-token-optimizer] loaded (threshold=${contextThreshold}, trimTools=${[...trimTools].join(",")}, ` +
-          `maxChars=${trimOptions.maxChars}, maxLines=${trimOptions.maxLines}, ` +
-          `readWindow=${enforceReadWindow ? readWindow : "off"})`,
-      )
-    }
+    // 03 · Context notice + break-later policy (mode "auto" only).
+    // Nothing is persisted and nothing is sent anywhere.
+    await ctx.session.hook("context", (event: any) => {
+      try {
+        const totalTokens =
+          estimateTokens(event.messages) + estimateTokens(event.system) + estimateTokens(event.tools)
 
-    return () => lastWarn.clear()
+        if (cfg.debug) {
+          const sessionID = String(event.sessionID ?? "")
+          const prev = lastWarn.get(sessionID)
+          const now = Date.now()
+          const shouldWarn =
+            totalTokens >= cfg.contextThreshold &&
+            (!prev ||
+              (totalTokens >= prev.tokens * cfg.contextRewarnRatio && now - prev.at >= cfg.contextRewarnMs))
+          if (shouldWarn) {
+            if (lastWarn.size > 200) lastWarn.clear()
+            lastWarn.set(sessionID, { tokens: totalTokens, at: now })
+            dbg(
+              `context ~${totalTokens} tokens (threshold ${cfg.contextThreshold})` +
+                ` · trims=${state.trims} chars=${state.trimCharsIn}→${state.trimCharsOut}` +
+                ` · cuts=${state.cuts} cutTokens=${state.tokensCutTotal}`,
+            )
+          }
+        }
+
+        if (cfg.mode !== "auto") return
+        const modelId = event.model?.id ?? event.model?.modelID
+        const price = priceFor(modelId, cfg)
+        if (!price) {
+          dbg(`auto cut skipped: no price snapshot for model ${String(modelId)}`)
+          return
+        }
+        const res = applyBreakLater({ messages: event.messages, totalTokens, cfg, price, state })
+        if (res.changed) event.messages = res.messages
+        if (res.cut) {
+          dbg(
+            `break-later cut: ${res.cut.refs} results, ${res.cut.removedTokens} tok removed,` +
+              ` suffix ${res.cut.suffixTokens} tok, break-even ${res.cut.breakEvenTurns.toFixed(1)} turns`,
+          )
+        }
+      } catch (err) {
+        dbg(`context hook error: ${String(err)}`)
+      }
+    })
+
+    // 03 · Compaction hook — elide old tool outputs before the native
+    // summarizer sees them (auto/safe); zero model calls, deterministic.
+    await ctx.session.hook("compaction", (event: any) => {
+      if (cfg.mode === "compat") return
+      try {
+        const res = applyCompactionElide(event.messages, cfg)
+        if (res.changed) {
+          event.messages = res.messages
+          dbg(`compaction pre-elided ${res.elided} old tool results`)
+        }
+      } catch (err) {
+        dbg(`compaction hook error: ${String(err)}`)
+      }
+    })
+
+    dbg(
+      `v${cfg.version} loaded (mode=${cfg.mode}, trimTools=${cfg.trimTools.join(",")},` +
+        ` readWindow=${cfg.readWindow || "off"}${cfg.respectExplicitReadLimit ? "" : " hard"},` +
+        ` stash=${cfg.stash ? "on" : "off"}, breakLater=${cfg.mode === "auto" ? "on" : "off"})`,
+    )
+
+    return () => {
+      lastWarn.clear()
+      state.stubbed.clear()
+    }
   },
 })

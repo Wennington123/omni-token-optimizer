@@ -25,3 +25,10 @@
 ## Metric
 
 `cache_read_tokens / (cache_read_tokens + input_tokens)` per call. A drop after a change means the change broke the prefix.
+
+## v3 addendum — cache economics
+
+- Cache read is cheap **per token** but usually dominates the bill because every turn re-reads the whole context. Measure the share, not only the hit rate.
+- Before breaking the prefix, compute `R* = (S_after / D) × (p_in − p_cache) / p_cache` (see `subskills/10-cache-economics.md`). Under DeepSeek's 50× ratio a cut needs a very long session to pay back; under GLM's 5.4× or Kimi's 10× it pays in single-digit turns.
+- Batch breaks at task boundaries and replay a frozen stub set byte-identically. Never roll-mask every turn: arXiv:2611.22238 finds rolling masking can raise cost by 38–116% with a 1/10-price cache, while batched masking preserves 95–98% prefix reuse (Break Later or Never).
+- The plugin's `safe` mode never rewrites history; `auto` adds the break-even-gated batch. Ingestion-gate trimming (subskill 02) is always cache-safe and is the first lever.
