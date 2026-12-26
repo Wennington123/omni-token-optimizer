@@ -32,3 +32,8 @@ Selecting context is a **flow** optimization: it changes what one session reads.
 ## Metric
 
 Context tokens per resolved task, plus resolve rate. Track whether the agent re-reads the same path.
+
+## v3 addendum
+
+- The plugin caps a plain `read` at 120 lines **only when no explicit limit was passed** (`safe` default); the model can still paginate explicitly. `mode: "compat"` restores the v2 hard cap. Explicit reads are respected because whole-file invariants sometimes need them.
+- Prefer loading metadata first and full bodies on use; trim noise at ingestion (subskill 02) rather than re-reading smaller windows repeatedly.

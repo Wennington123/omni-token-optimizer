@@ -31,3 +31,10 @@
 ## Metric
 
 Resolve rate, retries, and retrieval-to-execution ratio before and after each compaction. Report all three.
+
+## v3 addendum — deterministic, batched, prefix-preserving
+
+- Prefer **truncation/drop over LLM summarization**: mechanical extraction retains 79.1% of recurring details vs ≤16% for LLM summaries (arXiv:2610.31710), and truncation-only compaction cuts cost up to 50% while preserving success (arXiv:2609.26779).
+- In the OpenCode plugin, `session.hook("context")` applies only the frozen stub set (byte-identical replay); new batches require a cooldown and a favorable break-even. `session.hook("compaction")` pre-elides old tool outputs before the native summarizer sees them.
+- Keeping recent N tool results (default 8), all user messages, reasoning, media and the active task evidence verbatim is non-negotiable.
+- Never compact a compaction; never rewrite a summary.
